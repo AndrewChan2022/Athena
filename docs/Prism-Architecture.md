@@ -87,6 +87,6 @@ Ghost geometry accumulates weighted color and a revealage term before compositio
 | `browser` on wasm32 | [Player](../engines/prism/src/browser/mod.rs) | WebGPU canvas |
 | `rt` on native | [Ray tracing](../engines/prism/src/raytracing) | Vulkan ray-query diagnostics and offline film |
 
-To add a study, build a `Model` in [CAD](../engines/prism/src/samples/cad.rs) or [CAE](../engines/prism/src/samples/cae.rs), dispatch its ID in [demo.rs](../engines/prism/src/samples/demo.rs) and register its metadata in the [catalog](../engines/prism/src/samples/catalog.rs). A browser entry also needs a [poster and catalog row](../engines/prism/showcase/images), an exercise and the correct source link. Test the model through the native viewer before exposing it to other hosts.
+To add a study, build a `Model` in [CAD](../engines/prism/src/samples/cad.rs) or [CAE](../engines/prism/src/samples/cae.rs), dispatch its ID in [demo.rs](../engines/prism/src/samples/demo.rs) and register its metadata in the [catalog](../engines/prism/src/samples/catalog.rs). A browser entry also needs a [poster and catalog row](../showcase/images), an exercise and the correct source link. Test the model through the native viewer before exposing it to other hosts.
 
 To add a pass, start with named inputs, output descriptors and a test of the compiled plan. Then add the pipeline, bindings and WGSL. Compare both `render` and `inspect` paths. Use [the implementation tutorial](Rebuilding-Athena.md) for small independent checks.

@@ -32,7 +32,7 @@ cargo run --release --locked -p athena-prism --bin prism -- --scene coupling --s
 
 Close the interactive window before running the capture command in the same terminal. Open `target/coupling.png`. A headless capture still requires a graphics adapter.
 
-![Section through a flange with an open center and bolt holes](../engines/prism/showcase/images/section.png)
+![Section through a flange with an open center and bolt holes](../showcase/images/section.png)
 
 In `section`, inspect the orange cut face and the central bore. In `beam`, inspect the displacement at both ends. That sample uses an analytic field. For a simulated beam see [live_fem.rs](../frameworks/athena/examples/live_fem.rs).
 

@@ -20,10 +20,11 @@ print(renderer.adapter, rgba.shape)
 function showRecipe() {
     feedback.textContent = "";
     const kind = language.value;
+    document.getElementById("download").hidden = kind !== "browser";
     const hint = document.getElementById("instructions");
     const guideLink = document.getElementById("setup");
     if (kind === "browser") {
-        hint.textContent = "Save as index.html next to the generated pkg folder. Serve both over localhost or HTTPS.";
+        hint.textContent = "Unzip the starter. Replace starter.html with this code and serve the folder over localhost or HTTPS.";
         source.value = starter.replace('player.load("coupling")', `player.load("${scene}")`);
         guideLink.href = base + "docs/Bindings.md#webgpu";
     } else if (kind === "python") {

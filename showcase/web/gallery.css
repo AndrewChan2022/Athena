@@ -1,0 +1,156 @@
+* {
+    box-sizing: border-box;
+}
+:root {
+    font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+    background: #0d151d;
+    color: #f1f6fa;
+    color-scheme: dark;
+    --mint: #80e4c6;
+    --edge: #2c3c49;
+}
+body, h1 {
+    margin: 0;
+}
+.wrap {
+    width: min(94%, 1520px);
+    margin: auto;
+}
+header {
+    border-bottom: 1px solid var(--edge);
+}
+.bar, .brand, label, #filters, #grid a div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.bar {
+    justify-content: space-between;
+    padding-block: 18px;
+    gap: 20px;
+}
+a {
+    text-decoration: none;
+    color: #bdcfdc;
+}
+a:hover {
+    color: var(--mint);
+}
+.brand {
+    margin-right: auto;
+    font-size: 24px;
+    font-weight: 650;
+    color: white;
+    letter-spacing: -1px;
+}
+.intro {
+    padding-block: 36px 4px;
+}
+h1 {
+    font-size: clamp(28px, 3vw, 42px);
+    font-weight: 570;
+    letter-spacing: -0.04em;
+}
+label {
+    flex-wrap: nowrap;
+    color: #abc2d0;
+    padding: 10px 14px;
+    border-radius: 9px;
+    background: #17232f;
+    border: 1px solid var(--edge);
+    width: min(100%, 320px);
+}
+label:focus-within {
+    border-color: var(--mint);
+}
+input {
+    background: transparent;
+    font: inherit;
+    color: white;
+    border: none;
+    outline: none;
+    min-width: 0;
+    flex: 1;
+}
+#filters {
+    gap: 6px;
+}
+button {
+    font: 500 14px/1.6 "Segoe UI", sans-serif;
+    border: 1px solid var(--edge);
+    color: #cbdae4;
+    border-radius: 22px;
+    background: transparent;
+    padding: 5px 15px;
+    cursor: pointer;
+}
+button:hover {
+    border-color: var(--mint);
+}
+button[aria-pressed="true"] {
+    background: var(--mint);
+    color: #0c2427;
+    border-color: transparent;
+}
+#count, footer {
+    color: #aac0d0;
+    font-size: 14px;
+}
+#grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
+    gap: 21px;
+    margin: 10px 0 32px;
+}
+#grid a {
+    border-radius: 12px;
+    border: 1px solid var(--edge);
+    overflow: hidden;
+    background: #172430;
+    color: white;
+}
+#grid a:hover, #grid a:focus-visible {
+    border-color: var(--mint);
+    color: var(--mint);
+}
+#grid img {
+    width: 100%;
+    display: block;
+    aspect-ratio: 1.55;
+    object-fit: cover;
+}
+#grid a div {
+    justify-content: space-between;
+    padding: 14px 16px;
+}
+strong {
+    font-weight: 560;
+}
+small {
+    font: 600 11px/1.6 ui-monospace, Consolas, monospace;
+    color: var(--mint);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+}
+footer {
+    border-top: 1px solid var(--edge);
+}
+@media (max-width: 700px) {
+    .wrap {
+        width: 91%;
+    }
+    .intro {
+        padding-top: 20px;
+        gap: 12px;
+    }
+    label {
+        width: 100%;
+    }
+    button {
+        padding: 4px 11px;
+    }
+    .filters {
+        gap: 12px;
+    }
+}

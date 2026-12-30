@@ -1,0 +1,90 @@
+* {
+    box-sizing: border-box;
+}
+body {
+    width: min(93%, 1000px);
+    margin: auto;
+    font: 16px/1.6 "Segoe UI", system-ui, sans-serif;
+    color-scheme: dark;
+    background: #0d151d;
+    color: #eaf2fa;
+    padding-bottom: 32px;
+}
+header, .heading, .controls, label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+header {
+    border-bottom: 1px solid #30414e;
+    padding: 18px 0;
+}
+a, #status {
+    color: #80e4c6;
+    text-underline-offset: 4px;
+}
+#gallery, h1, label:first-of-type {
+    margin-right: auto;
+}
+h1 {
+    font-size: 30px;
+    margin-block: 12px;
+}
+#status {
+    font: 14px Consolas, monospace;
+}
+#stage {
+    background: #080a0a;
+    aspect-ratio: 16/9;
+    border-radius: 12px;
+    overflow: hidden;
+}
+img, canvas {
+    display: block;
+    width: 100%;
+}
+[hidden] {
+    display: none;
+}
+.controls {
+    margin: 20px 0;
+}
+input, button {
+    accent-color: #80e4c6;
+    cursor: pointer;
+}
+button {
+    border: 1px solid #3d525f;
+    background: #192631;
+    color: #eaf2fa;
+    border-radius: 8px;
+    font: inherit;
+    padding: 6px 15px;
+}
+button:hover {
+    border-color: #80e4c6;
+}
+button:disabled {
+    opacity: 0.55;
+}
+#toggle {
+    color: #10292a;
+    background: #80e4c6;
+    font-weight: 600;
+}
+p {
+    color: #bdcfdc;
+}
+.references {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.references button {
+    padding: 0 0 9px;
+    overflow: hidden;
+}
+.references img {
+    margin-bottom: 8px;
+}

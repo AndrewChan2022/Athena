@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>Tea light · Athena</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <a id="gallery" href="../">← All examples</a>
+        <a href="https://github.com/AndrewChan2022/Athena/tree/main/showcase/tealight">Source ↗</a>
+        <a id="download" href="../tealight.zip" download>Download code</a>
+    </header>
+    <main>
+        <div class="heading">
+            <h1>Tea light</h1>
+            <span id="status" role="status">Starting WebGPU…</span>
+        </div>
+        <div id="stage">
+            <img id="preview" src="./flame.png" alt="A rendered tea light with defocused lights behind it">
+            <canvas width="1152" height="648" hidden aria-label="Procedural tea light"></canvas>
+            <img id="reference" src="./reference/flame.png" alt="Filmed tea light by Giles Laurent" hidden>
+        </div>
+        <div class="controls">
+            <button id="toggle">Blow out</button>
+            <button id="pause" disabled>Pause</button>
+            <label>Draft <input id="draft" type="range" min="0.45" max="1.45" step="0.01" value="1" disabled></label>
+            <label><input type="checkbox" id="compare"> Show filmed reference</label>
+        </div>
+        <p id="note">The shader draws the cup, reflection, flame, smoke and out-of-focus lights procedurally. Switch to the filmed reference to compare framing and motion.</p>
+        <div class="references">
+            <button data-state="flame"><img src="./reference/flame.png" alt="">Lit · frame 360</button>
+            <button data-state="smoke"><img src="./reference/smoke.png" alt="">Smoke · frame 480</button>
+        </div>
+        <p>Filmed references from <a href="https://commons.wikimedia.org/wiki/File:028_Lighting_and_blowing_of_a_candle_%28normal_speed%29_Video_by_Giles_Laurent.webm">Lighting and blowing of a candle</a> by Giles Laurent.
+            Frames scaled to 768 × 432 · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+            <a href="https://github.com/AndrewChan2022/Athena/blob/main/showcase/tealight/README.md">Reproduce the frames</a>.
+        </p>
+    </main>
+    <script type="module" src="./study.js"></script>
+</body>
+</html>

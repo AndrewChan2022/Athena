@@ -2,11 +2,23 @@
 
 [Home](../README.md) · [WebGPU setup](../docs/Bindings.md#webgpu) · [Python setup](../docs/Bindings.md#python) · [Prism RT gallery](#prism-rt)
 
+[**Launch the interactive gallery**](https://andrewchan2022.github.io/Athena/) · [Build locally](../docs/Bindings.md#webgpu) · [Download the Prism starter](https://andrewchan2022.github.io/Athena/prism.zip)
+
+## Tea light
+
+[Flame](https://andrewchan2022.github.io/Athena/tealight/index.html#flame) · [Smoke](https://andrewchan2022.github.io/Athena/tealight/index.html#smoke) · [Shader and source](tealight/README.md) · [Download example](https://andrewchan2022.github.io/Athena/tealight.zip)
+
+| Procedural WebGPU flame | Procedural WebGPU smoke |
+|---|---|
+| [![Live flame](tealight/flame.png)](https://andrewchan2022.github.io/Athena/tealight/index.html#flame) | [![Live smoke](tealight/smoke.png)](https://andrewchan2022.github.io/Athena/tealight/index.html#smoke) |
+
+Use **Blow out**, **Relight** and **Draft** to control the shader. **Show filmed reference** displays one of the two [original film frames and credits](tealight/README.md#reproduce-the-filmed-frames).
+
 ## Explore a live scene
 
-[Build and serve the viewer](../docs/Bindings.md#webgpu) once. Open [the local gallery](http://127.0.0.1:8000/#coupling) in a WebGPU browser. **View code** opens the smallest example for the selected scene. Copy the HTML, Python or command-line version. Each starts at the scene’s default pose. The HTML needs the generated `pkg/` folder. Without WebGPU you can still browse posters and read the code.
+Open [the coupling](https://andrewchan2022.github.io/Athena/viewer.html#coupling) in a WebGPU browser. **View code** opens the smallest example for the selected scene. Copy the HTML, Python or command-line version. Each starts at the scene’s default pose. The HTML needs the generated `pkg/` folder. Without WebGPU you can still browse posters and read the code.
 
-[![Prism WebGPU gallery showing an interactive section plane, controls and frame graph](../docs/images/webgpu.png)](../docs/Bindings.md#webgpu)
+[![Prism WebGPU gallery showing an interactive section plane, controls and frame graph](../docs/images/webgpu.png)](https://andrewchan2022.github.io/Athena/viewer.html#section)
 
 The thumbnails below open their Rust scene builders. To use any scene in the desktop viewer, replace `section` with its ID.
 
@@ -14,11 +26,11 @@ The thumbnails below open their Rust scene builders. To use any scene in the des
 cargo run --release --locked -p athena-prism --bin prism -- --scene section
 ~~~
 
-| [![Assembly](../engines/prism/showcase/images/coupling.png)](../engines/prism/src/samples/cad.rs) | [![Sectioned flange](../engines/prism/showcase/images/section.png)](../engines/prism/src/geometry/section.rs) | [![Ghost housing](../engines/prism/showcase/images/ghost.png)](../engines/prism/src/samples/cad.rs) |
+| [![Assembly](images/coupling.png)](../engines/prism/src/samples/cad.rs) | [![Sectioned flange](images/section.png)](../engines/prism/src/geometry/section.rs) | [![Ghost housing](images/ghost.png)](../engines/prism/src/samples/cad.rs) |
 |---|---|---|
-| [`coupling`](http://127.0.0.1:8000/#coupling) · Orbit and pick a fastener | [`section`](http://127.0.0.1:8000/#section) · Move the cut through a bore | [`ghost`](http://127.0.0.1:8000/#ghost) · Inspect inner races |
-| [![Animated gears](../engines/prism/showcase/images/gears.png)](../engines/prism/src/samples/cad.rs) | [![Scalar field](../engines/prism/showcase/images/beam.png)](../engines/prism/src/samples/cae.rs) | [![Vector field](../engines/prism/showcase/images/vortex.png)](../engines/prism/src/samples/cae.rs) |
-| [`gears`](http://127.0.0.1:8000/#gears) · Scrub the motion | [`beam`](http://127.0.0.1:8000/#beam) · Probe the tip | [`vortex`](http://127.0.0.1:8000/#vortex) · Read direction in 3D |
+| [`coupling`](https://andrewchan2022.github.io/Athena/viewer.html#coupling) · Orbit and pick a fastener | [`section`](https://andrewchan2022.github.io/Athena/viewer.html#section) · Move the cut through a bore | [`ghost`](https://andrewchan2022.github.io/Athena/viewer.html#ghost) · Inspect inner races |
+| [![Animated gears](images/gears.png)](../engines/prism/src/samples/cad.rs) | [![Scalar field](images/beam.png)](../engines/prism/src/samples/cae.rs) | [![Vector field](images/vortex.png)](../engines/prism/src/samples/cae.rs) |
+| [`gears`](https://andrewchan2022.github.io/Athena/viewer.html#gears) · Scrub the motion | [`beam`](https://andrewchan2022.github.io/Athena/viewer.html#beam) · Probe the tip | [`vortex`](https://andrewchan2022.github.io/Athena/viewer.html#vortex) · Read direction in 3D |
 
 | Try these IDs | What to change | Code to borrow |
 |---|---|---|
@@ -32,7 +44,7 @@ cargo run --release --locked -p athena-prism --bin prism -- --scene section
 | Goal | Starting file | First edit |
 |---|---|---|
 | Render a custom Rust mesh | [offscreen.rs](../engines/prism/examples/offscreen.rs) | Change the metal tint and re-render `target/flange.png` |
-| Put a viewer on a web page | [starter.html](../engines/prism/web/starter.html) | Replace the ID in `player.load` |
+| Put a viewer on a web page | [starter.html](web/starter.html) | Replace the ID in `player.load` |
 | Inspect NumPy pixels | [first_frame.py](../engines/prism/examples/first_frame.py) | Pass `beam` as the first argument |
 | Simulate contact on CPU | [mechanism.rs](../engines/impulse/examples/mechanism.rs) | Change the mass of the hinged arm |
 | Sample motion around an event | [standalone.rs](../frameworks/athena/tests/standalone.rs) | Move the split and its timeline key together |

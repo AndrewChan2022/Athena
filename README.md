@@ -24,7 +24,7 @@ Drag to orbit. Click a part to pick it. To write a PNG without opening a window,
 
 | [Inspect an assembly](engines/prism/src/samples/cad.rs) | [Cut through a flange](engines/prism/src/geometry/section.rs) | [Read a scalar field](engines/prism/src/samples/cae.rs) |
 |---|---|---|
-| ![Coupling](engines/prism/showcase/images/coupling.png) | ![Section](engines/prism/showcase/images/section.png) | ![Beam](engines/prism/showcase/images/beam.png) |
+| ![Coupling](showcase/images/coupling.png) | ![Section](showcase/images/section.png) | ![Beam](showcase/images/beam.png) |
 | `--scene coupling` | `--scene section` | `--scene beam` |
 
 **Borrow an example** from the [showcase](showcase/README.md). In the [WebGPU viewer](docs/Bindings.md#webgpu), open any of 17 scenes and select **View code** to copy a working HTML page, Python snippet or Cargo command. Each example links to its Rust source.
@@ -65,7 +65,7 @@ The diagram follows one frame. A CAD client can go straight to Prism. A solver c
 
 - **Rust** · [Write a renderer client](docs/Getting-Started.md#use-prism-from-rust), [run a CPU simulation](engines/impulse/examples/mechanism.rs) or [draw a GPU-resident beam](frameworks/athena/examples/live_fem.rs).
 - **Python** · [Build the native extension](docs/Bindings.md#python) and [read pixels and graph attachments as NumPy arrays](engines/prism/examples/first_frame.py).
-- **Browser** · [Build the WASM package](docs/Bindings.md#webgpu) and [copy a single HTML page](engines/prism/web/starter.html). Both bindings expose the Prism viewport. Prism RT runs natively.
+- **Browser** · [Build the WASM package](docs/Bindings.md#webgpu) and [copy a single HTML page](showcase/web/starter.html). Both bindings expose the Prism viewport. Prism RT runs natively.
 - **Implementers** · [Rebuild the pipeline in stages](docs/Rebuilding-Athena.md), from a face table and a contact impulse to a path integral and an EXR.
 - **Contributors** · [Build, test and validate](CONTRIBUTING.md).
 

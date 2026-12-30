@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore Athena in the browser. Open interactive WebGPU examples and download their source.">
+    <link rel="icon" href="./athena.svg">
+    <title>Athena · WebGPU examples</title>
+    <link rel="stylesheet" href="./gallery.css">
+</head>
+<body>
+    <header>
+        <div class="wrap bar">
+            <a class="brand" href="./"><img src="./athena.svg" alt="" width="32" height="32">Athena</a>
+            <a href="https://github.com/AndrewChan2022/Athena/blob/main/docs/Bindings.md">Guide</a>
+            <a href="https://github.com/AndrewChan2022/Athena/tree/main/showcase">Source ↗</a>
+        </div>
+    </header>
+    <main class="wrap">
+        <div class="bar intro">
+            <h1>WebGPU examples</h1>
+            <label>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+                </svg>
+                <input type="search" id="search" placeholder="Search examples" aria-label="Search examples">
+            </label>
+        </div>
+        <div class="bar filters">
+            <div role="group" id="filters" aria-label="Filter examples"></div>
+            <span role="status" id="count"></span>
+        </div>
+        <div id="grid"></div>
+        <p id="empty" hidden>No matches. <button id="reset">Show all examples</button></p>
+        <noscript>Enable JavaScript for the gallery, or browse the <a href="https://github.com/AndrewChan2022/Athena/tree/main/showcase">source guide</a>.</noscript>
+    </main>
+    <footer class="wrap bar">
+        <a href="https://github.com/AndrewChan2022/Athena/tree/main/showcase#prism-rt">Prism RT gallery ↗</a>
+        <a href="./LICENSE.txt">MITNC-1.0</a>
+    </footer>
+    <script src="./catalog.js"></script>
+    <script type="module" src="./gallery.js"></script>
+</body>
+</html>

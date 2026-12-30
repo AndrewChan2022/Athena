@@ -29,12 +29,14 @@ The [examples](examples) include sampling comparisons, optical boundaries, movin
 
 ## Browser viewer
 
-Install the Rust `wasm32-unknown-unknown` target and `wasm-bindgen-cli` version 0.2.130. The [site builder](scripts/build_web.py) compiles the browser library, generates bindings and copies the public scene posters. Use a WebGPU-capable browser on localhost.
+[Try the live examples](https://andrewchan2022.github.io/Athena/) or [read the gallery source](../../showcase/web).
+
+Install the Rust `wasm32-unknown-unknown` target and `wasm-bindgen-cli` version 0.2.130. The [site builder](../../showcase/build_web.py) compiles the browser library, generates bindings and copies the public scene posters. Use a WebGPU-capable browser on localhost.
 
 ~~~sh
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.130 --locked
-python engines/prism/scripts/build_web.py
+python showcase/build_web.py
 python -m http.server 8000 --bind 127.0.0.1 --directory target/site
 ~~~
 

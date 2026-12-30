@@ -1,0 +1,59 @@
+name: Publish showcase
+
+on:
+    workflow_dispatch:
+    push:
+        branches: [main]
+        paths:
+            - "showcase/**"
+            - "engines/prism/**"
+            - "Cargo.toml"
+            - "Cargo.lock"
+            - "LICENSE"
+            - "THIRD_PARTY.md"
+            - ".github/workflows/pages.yml"
+
+permissions:
+    contents: read
+
+concurrency:
+    group: github-pages
+    cancel-in-progress: false
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+              with:
+                  persist-credentials: false
+            - name: Install WebAssembly tools
+              env:
+                  VERSION: "0.2.130"
+                  SHA256: "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f"
+              run: |
+                  rustup default stable
+                  rustup target add wasm32-unknown-unknown
+                  archive="wasm-bindgen-$VERSION-x86_64-unknown-linux-musl"
+                  curl --fail --location --retry 3 --output bindgen.tar.gz "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$VERSION/$archive.tar.gz"
+                  echo "$SHA256  bindgen.tar.gz" | sha256sum --check
+                  tar -xzf bindgen.tar.gz -C "$RUNNER_TEMP" "$archive/wasm-bindgen"
+                  echo "$RUNNER_TEMP/$archive" >> "$GITHUB_PATH"
+            - name: Build the public site
+              run: python3 showcase/build_web.py
+            - uses: actions/upload-pages-artifact@v5
+              with:
+                  path: target/site
+    publish:
+        needs: build
+        runs-on: ubuntu-latest
+        permissions:
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deploy.outputs.page_url }}
+        steps:
+            - name: Publish to GitHub Pages
+              id: deploy
+              uses: actions/deploy-pages@v5

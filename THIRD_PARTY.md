@@ -1,5 +1,9 @@
 # Third-party materials
 
+## Filmed candle references
+
+The [lit](showcase/tealight/reference/flame.png) and [extinguished](showcase/tealight/reference/smoke.png) reference stills are frames 360 and 480 from [Lighting and blowing of a candle (normal speed)](https://commons.wikimedia.org/wiki/File:028_Lighting_and_blowing_of_a_candle_%28normal_speed%29_Video_by_Giles_Laurent.webm) by Giles Laurent. They were extracted and scaled from 3840 × 2160 to 768 × 432. Both are distributed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/), separately from the project software. See the [extraction commands](showcase/tealight/README.md#reproduce-the-filmed-frames).
+
 ## Spectral data for soap films
 
 [The D65 data table](engines/prism/data/d65.in) is an adaptation of two datasets published by the International Commission on Illumination (CIE).

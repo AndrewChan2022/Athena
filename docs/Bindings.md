@@ -74,12 +74,14 @@ The second update changes the scalar buffer while retaining the extracted bounda
 
 ## WebGPU
 
+[Open the live gallery](https://andrewchan2022.github.io/Athena/) or [download a prebuilt starter](https://andrewchan2022.github.io/Athena/prism.zip). Unzip the starter, run `python -m http.server 8000 --bind 127.0.0.1` in that folder and open [starter.html](http://127.0.0.1:8000/starter.html). To build the complete gallery yourself, follow the steps below.
+
 Install stable Rust, Python 3 and a WebGPU-capable browser. The CLI version must match the [locked wasm-bindgen dependency](../engines/prism/Cargo.toml). Build and serve from the root.
 
 ~~~sh
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.130 --locked
-python engines/prism/scripts/build_web.py
+python showcase/build_web.py
 python -m http.server 8000 --bind 127.0.0.1 --directory target/site
 ~~~
 
@@ -98,6 +100,6 @@ function draw(now) {
 requestAnimationFrame(draw);
 ~~~
 
-The last three arguments are the timeline position, the sequence lane (0–3) and whether the view is moving. For a static scene draw only on changes. The [full host](../engines/prism/web/app.js) also handles resize, orbit, picking, a quality change after motion stops and a poster fallback. The [Rust player](../engines/prism/src/browser/mod.rs) validates dimensions, updates the scene and submits the frame.
+The last three arguments are the timeline position, the sequence lane (0–3) and whether the view is moving. For a static scene draw only on changes. The [full host](../showcase/web/app.js) also handles resize, orbit, picking, a quality change after motion stops and a poster fallback. The [Rust player](../engines/prism/src/browser/mod.rs) validates dimensions, updates the scene and submits the frame.
 
-Keep source edits under [web](../engines/prism/web). The [builder](../engines/prism/scripts/build_web.py) overwrites the generated site. A static preview means the WebGPU player did not start. Check the displayed error, browser support, driver and secure origin. The standalone starter requires WebGPU and has no poster fallback.
+Keep source edits under [web](../showcase/web). The [builder](../showcase/build_web.py) overwrites the generated site. A static preview means the WebGPU player did not start. Check the displayed error, browser support, driver and secure origin. The standalone starter requires WebGPU and has no poster fallback.
