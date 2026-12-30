@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>After the flame · Athena</title>
+    <link rel="icon" href="../athena.svg">
+    <link rel="stylesheet" href="../gallery.css">
+    <style>
+        .wrap {
+            max-width: 1120px;
+        }
+        video, figure img {
+            display: block;
+            width: 100%;
+            border-radius: 8px;
+            background: #080900;
+            aspect-ratio: 16 / 9;
+        }
+        figure {
+            margin: 0;
+        }
+        figcaption, p {
+            color: #b6c2ce;
+            margin-block: 10px;
+        }
+        section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        main a {
+            color: var(--mint);
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
+        h2 {
+            margin: 0;
+            font-weight: 540;
+        }
+        .compare {
+            padding-top: 36px;
+            border-top: 1px solid var(--edge);
+            margin-top: 18px;
+        }
+        [aria-pressed="true"] {
+            color: #0d151d;
+            background: var(--mint);
+        }
+        @media (max-width: 680px) {
+            section {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="wrap bar">
+            <a class="brand" href="../"><img src="../athena.svg" alt="" width="32" height="32">Athena</a>
+            <a href="../">Examples</a>
+            <a href="https://github.com/AndrewChan2022/Athena/tree/main/showcase/tealight">Source ↗</a>
+        </div>
+    </header>
+    <main class="wrap">
+        <div class="bar">
+            <h1>After the flame</h1>
+            <small>Impulse + Prism RT &nbsp; / &nbsp; 4 s &nbsp; / &nbsp; 24 fps</small>
+        </div>
+        <video src="teaser.mp4" poster="lit.png" aria-label="A simulated tea light goes out. Thin smoke drifts left across the dark background." preload="metadata" controls muted playsinline loop></video>
+        <div class="bar">
+            <a href="teaser.mp4" download>Download MP4</a>
+            <a href="https://github.com/AndrewChan2022/Athena/blob/main/apps/cinema/projects/morning/tealight.rs">Scene in Rust ↗</a>
+            <a href="./index.html#flame">Try the WebGPU study →</a>
+        </div>
+        <div class="bar compare">
+            <h2>Render and reference</h2>
+            <div role="group" aria-label="Select a still">
+                <button aria-pressed="true">Flame</button>
+                <button aria-pressed="false">Smoke</button>
+            </div>
+        </div>
+        <section aria-label="Still comparison">
+            <figure>
+                <img src="lit.png" alt="Simulated tea light with a bright flame">
+                <figcaption>Prism RT · native render</figcaption>
+            </figure>
+            <figure>
+                <img src="reference/flame.png" alt="Filmed tea light with a bright flame">
+                <figcaption>Camera · Giles Laurent</figcaption>
+            </figure>
+        </section>
+        <p>The simulation drives the flame and smoke. A procedural lighting rig supplies the out-of-focus highlights. The camera stills appear here for comparison only.</p>
+    </main>
+    <footer class="wrap bar">
+        <span>Filmed stills scaled from <a href="https://commons.wikimedia.org/wiki/File:028_Lighting_and_blowing_of_a_candle_%28normal_speed%29_Video_by_Giles_Laurent.webm">Lighting and blowing of a candle</a> by Giles Laurent · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></span>
+    </footer>
+    <script>
+        const choices = document.querySelectorAll("button");
+        const images = document.querySelectorAll("figure img");
+        const sources = [
+            ["lit.png", "reference/flame.png"],
+            ["after.png", "reference/smoke.png"]
+        ];
+        for (const [choice, button] of choices.entries()) {
+            button.addEventListener("click", () => {
+                for (const [i, item] of choices.entries()) {
+                    item.setAttribute("aria-pressed", String(i === choice));
+                    images[i].src = sources[choice][i];
+                    const type = i === 0 ? "Simulated" : "Filmed";
+                    const state = choice === 0 ? "a bright flame" : "drifting smoke";
+                    images[i].alt = type + " tea light with " + state;
+                }
+            });
+        }
+    </script>
+</body>
+</html>

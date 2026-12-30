@@ -52,6 +52,8 @@ def publish_site(binary):
     shutil.copytree(SHOWCASE / "tealight" / "reference", study / "reference", dirs_exist_ok=True)
     for name in ("flame", "smoke"):
         shutil.copyfile(SHOWCASE / "tealight" / f"{name}.png", study / f"{name}.png")
+    for name in ("film.html", "teaser.mp4", "lit.png", "after.png"):
+        shutil.copyfile(SHOWCASE / "tealight" / name, study / name)
     make_download(site, "tealight", study, ["index.html", "study.js", "tealight.wgsl", "style.css",
         "flame.png", "smoke.png", "reference/flame.png", "reference/smoke.png"])
     make_download(site, "prism", site, ["starter.html", "pkg/prism.js", "pkg/prism_bg.wasm"])

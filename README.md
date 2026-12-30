@@ -2,11 +2,13 @@
 
 **Build a scene in Rust. Simulate it with Impulse. See it in Prism or render a film with Prism RT.**
 
-[**Showcase**](showcase/README.md) · [First frame](docs/Getting-Started.md) · [Python & WebGPU](docs/Bindings.md) · [Build it yourself](docs/Rebuilding-Athena.md) · [Architecture](#architecture) · [License](#license)
+[**Live examples ↗**](https://andrewchan2022.github.io/Athena/) · [Example source](showcase/README.md) · [First frame](docs/Getting-Started.md) · [Python & WebGPU](docs/Bindings.md) · [Build it yourself](docs/Rebuilding-Athena.md) · [Architecture](#architecture) · [License](#license)
 
-[![A ribbed ceramic mug, a speckled egg and a wax candle on a wooden board](docs/images/still-life.png)](showcase/README.md#still-life)
+[![After the flame. A simulated tea light in a pressed aluminum cup on a smoked mirror. Play the Prism RT teaser.](showcase/tealight/lit.png)](https://andrewchan2022.github.io/Athena/tealight/film.html)
 
-*Material study* · Cinema and Prism RT · 1280 × 720 · 1,280 samples per pixel. [Render this scene](showcase/README.md#still-life) or [inspect its construction](apps/cinema/projects/morning/materials).
+**[▶ After the flame · 4 seconds](https://andrewchan2022.github.io/Athena/tealight/film.html)** &nbsp;·&nbsp; [Render the shot](showcase/tealight/README.md) &nbsp;·&nbsp; [Scene in Rust](apps/cinema/projects/morning/tealight.rs) &nbsp;·&nbsp; [Try the interactive study](https://andrewchan2022.github.io/Athena/tealight/index.html#flame)
+
+A gust cools the wick. The flame goes out and the last of the wax vapor curls into the air. Impulse simulates the burn, and Prism RT traces the light through the gas. The teaser above is a **native render**. See the [filmed references and credit](showcase/tealight/README.md#reproduce-the-filmed-frames) for the camera comparison.
 
 Athena is a procedural 3D framework for engineering visualization and animation. Use one engine on its own, or bring simulation, geometry, lighting and camera motion together in an Athena project. Cinema is the included production application. Scenes are authored in code.
 
@@ -27,9 +29,11 @@ Drag to orbit. Click a part to pick it. To write a PNG without opening a window,
 | ![Coupling](showcase/images/coupling.png) | ![Section](showcase/images/section.png) | ![Beam](showcase/images/beam.png) |
 | `--scene coupling` | `--scene section` | `--scene beam` |
 
-**Borrow an example** from the [showcase](showcase/README.md). In the [WebGPU viewer](docs/Bindings.md#webgpu), open any of 17 scenes and select **View code** to copy a working HTML page, Python snippet or Cargo command. Each example links to its Rust source.
+**Borrow an example** from the [showcase](showcase/README.md). In the [live gallery](https://andrewchan2022.github.io/Athena/), open any of the 17 Prism scenes and select **View code** to copy a working HTML page, Python snippet or Cargo command. Each links to its Rust source. The two tea light examples include a standalone WebGPU shader and a filmed comparison.
 
 ## Prism RT gallery
+
+[Material study](showcase/README.md#still-life) · [Mug, egg and candle](docs/images/still-life.png) · [Source](apps/cinema/projects/morning/materials)
 
 | [Nested glass](showcase/README.md#glass-and-caustics) | [Frosted transmission](showcase/README.md#glass-and-caustics) | [Fluted vessels](showcase/README.md#fluted-vessels) |
 |---|---|---|

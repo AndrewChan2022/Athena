@@ -137,6 +137,10 @@ footer {
     border-top: 1px solid var(--edge);
 }
 @media (max-width: 700px) {
+    header .bar {
+        gap: 10px;
+        font-size: 14px;
+    }
     .wrap {
         width: 91%;
     }
