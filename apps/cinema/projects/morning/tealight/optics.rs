@@ -25,8 +25,38 @@ fn diffuse(image: &mut [Vec3], scratch: &mut [Vec3], width: usize, radius: usize
     sweep(scratch, image, image.len() / width, width, radius);
 }
 
+// Keep the support of a bright line or emitter. An isolated path with
+// no similar neighbour would otherwise scatter through the entire halo.
+fn reject_spikes(image: &mut [Vec3], width: usize) {
+    let height = image.len() / width;
+    if width < 3 || height < 3 {
+        return;
+    }
+    let peaks: Vec<f32> = image.iter().copied().map(Vec3::max_element).collect();
+    for y in 1..height - 1 {
+        for x in 1..width - 1 {
+            let i = x + width * y;
+            let mut top = 0.0_f32;
+            let mut second = 0.0_f32;
+            for row in [i - width, i, i + width] {
+                for j in row - 1..=row + 1 {
+                    if i != j {
+                        second = second.max(top.min(peaks[j]));
+                        top = top.max(peaks[j]);
+                    }
+                }
+            }
+            let limit = second * 1.95 + 0.002;
+            if peaks[i] > limit {
+                image[i] *= limit / peaks[i];
+            }
+        }
+    }
+}
+
 pub(crate) fn develop(rgb: &mut [Vec3], size: [u32; 2], exposure: f32) {
     let width = size[0] as usize;
+    reject_spikes(rgb, width);
     let scale = width as f32 / 768.;
     let mut halo = Vec::with_capacity(rgb.len());
     let limit = 14. / exposure.max(0.001);
@@ -64,6 +94,18 @@ mod tests {
         for pixel in image {
             assert!(pixel.abs_diff_eq(color, 1e-6));
         }
+    }
+
+    #[test]
+    fn outlier_does_not_bloom_but_thin_light_remains() {
+        let mut pixels = [Vec3::splat(0.002); 81];
+        pixels[10] = Vec3::splat(24.);
+        for index in 38..=42 {
+            pixels[index] = Vec3::ONE;
+        }
+        reject_spikes(&mut pixels, 9);
+        assert!(pixels[10].x < 0.01);
+        assert_eq!(pixels[40], Vec3::ONE);
     }
 
     #[test]

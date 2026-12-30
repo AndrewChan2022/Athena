@@ -87,6 +87,7 @@ pub struct Wick {
 pub struct Candle {
     gas: Combustion,
     center: [f32; 3],
+    pub(super) vent_scale: f32,
     pub(super) mixing_length: f32,
     reaction_rate: f32,
     pub(super) oxidation: f32,
@@ -174,6 +175,7 @@ impl Candle {
         Self {
             gas: Combustion::new(device, domain),
             center,
+            vent_scale: 1.,
             mixing_length: 0.,
             reaction_rate: 31.,
             oxidation: 26.,
@@ -236,6 +238,13 @@ impl Candle {
 
     pub fn wax(&self) -> (&Buffer, &Buffer) {
         (&self.prior, &self.layer)
+    }
+
+    /// Permeability of the wick to residual condensate relative to
+    /// the standard wick. Slower venting retains tracer in the pore budget.
+    pub fn set_vent_scale(&mut self, scale: f32) {
+        assert!(scale.is_finite() && scale >= 0.);
+        self.vent_scale = scale;
     }
 
     /// Effective mixing length of a diffusion flame above the wick.

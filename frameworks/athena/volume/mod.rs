@@ -2,8 +2,10 @@
 use super::*;
 mod aerosol;
 mod combustion;
+mod mist;
 mod smoke;
 pub use combustion::Flame;
+pub use mist::Mist;
 
 /// Native 64³ Impulse gas field. Recompute the tracking rate on every sample.
 pub struct Plume {

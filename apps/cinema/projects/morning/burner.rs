@@ -17,6 +17,7 @@ pub(super) struct Candle {
     gas: Simulation,
     previous: Buffer,
     flame: Flame,
+    mist: Option<athena::rt::volume::Mist>,
     tick: u32,
 }
 
@@ -147,6 +148,7 @@ impl Candle {
             }),
             gas,
             flame,
+            mist: None,
             tick: 0,
         })
     }
@@ -178,6 +180,10 @@ impl Candle {
                 }
             }
             self.tick = 0;
+            self.mist = None;
+        }
+        if matches!(self.gas, Simulation::Wax(_, None)) && self.mist.is_none() {
+            self.mist = Some(super::tealight::mist(device, 1. / hz)?);
         }
         while self.tick < end {
             if self.tick + 1 == end {
@@ -192,7 +198,7 @@ impl Candle {
                 gpu.queue.submit([copy.finish()]);
             }
             let t = (self.tick as f32 - warmup) / hz;
-            match &self.gas {
+            match &mut self.gas {
                 Simulation::Burner(gas) => {
                     gas.step(device, &gpu.queue, source(t));
                 }
@@ -200,8 +206,19 @@ impl Candle {
                     let (mut air, mut jet) = coupled_wind(t);
                     if pool.is_none() {
                         (air, jet) = super::tealight::draught(t, air, jet);
+                        candle.set_vent_scale(super::tealight::permeability(air, jet));
                     }
                     candle.step_with_jet(device, &gpu.queue, air, Some(jet));
+                    // Begin tracking before the gust can release any aerosol.
+                    // Keep the marker clock on fixed steps, including seeks.
+                    if pool.is_none() && t >= super::tealight::PRE_ROLL {
+                        if let Some(mist) = &mut self.mist {
+                            let start = (warmup + hz * super::tealight::PRE_ROLL) as u32;
+                            let mut cmd = device.create_command_encoder(&Default::default());
+                            mist.advance(device, &mut cmd, candle.gas(), candle.wick(), self.tick - start)?;
+                            gpu.queue.submit([cmd.finish()]);
+                        }
+                    }
                 }
             }
             self.tick += 1;
@@ -219,6 +236,16 @@ impl Candle {
             time.fract(),
             reaction,
         )?;
+        let result = match &self.mist {
+            Some(mist) => mist.reconstruct(
+                device,
+                &mut encoder,
+                result,
+                time.fract(),
+                super::tealight::EXTINCTION,
+            )?,
+            None => result,
+        };
         let mesh = match &self.gas {
             Simulation::Burner(_) => Vec::new(),
             Simulation::Wax(_, None) => Vec::new(),
@@ -453,9 +480,25 @@ mod tests {
         let mut sample = |frame: f32| -> Result<Vec<[f32; 4]>> {
             let (volume, meshes) = candle.sample(&gpu, frame / 24.)?;
             assert!(meshes.is_empty());
-            assert_eq!(volume.size, [128; 3]);
+            assert_eq!(volume.size, [320, 64, 192]);
             let n = volume.size.iter().product::<u32>() as usize;
-            Ok(download(&gpu.device, &gpu.queue, &volume.buffer, n))
+            let mut field = download::<[f32; 4]>(
+                &gpu.device,
+                &gpu.queue,
+                &volume.buffer,
+                n + 1 + n / 512,
+            );
+            let majorant = field[n][0];
+            assert!(majorant.is_finite() && majorant > 0.);
+            for (i, cell) in field[..n].iter().enumerate() {
+                let bx = i % 320 / 8;
+                let by = i / 320 % 64 / 8;
+                let bz = i / (320 * 64 * 8);
+                let bound = field[n + 1 + bx + 40 * (by + 8 * bz)][1];
+                assert!(cell[3] >= 0. && cell[3] <= bound && bound <= majorant);
+            }
+            field.truncate(n);
+            Ok(field)
         };
         let lit = sample(0.)?;
         let mut peak = 0.0_f32;
@@ -469,12 +512,14 @@ mod tests {
         for (i, cell) in ash.iter().enumerate() {
             assert_eq!(&cell[..3], &[0.; 3]);
             assert!(cell[3].is_finite() && cell[3] >= 0.);
-            // The wick is near column 110. The plume must travel left.
-            if i % 128 < 80 {
+            // The wick is near column 277. The plume must travel left.
+            if i % 320 < 200 {
                 smoke += cell[3];
             }
         }
         assert!(smoke > 0.);
+        // Same solver tick, different shutter position.
+        assert!(ash != sample(92.1875)?);
         drop(sample(66.25)?);
         let replay = sample(92.125)?;
         assert!(ash == replay, "tea light changed after seeking");

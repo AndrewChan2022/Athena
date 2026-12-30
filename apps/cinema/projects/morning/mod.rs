@@ -68,7 +68,13 @@ fn capture<'a>(args: &'a [String], default_folder: &'a str) -> Result<Capture<'a
         FPS
     };
     let count = FRAMES * fps / FPS;
-    let frames = athena::pipeline::frame_range(&args[2], count)?;
+    // A still at the closing boundary lets us compare the plume to the
+    // four-second camera exposure. Keep the movie range half-open.
+    let frames = if args[0] == "study" && args[1] == "tealight" && args[2] == "end" {
+        count..count + 1
+    } else {
+        athena::pipeline::frame_range(&args[2], count)?
+    };
     let fine = fine_splash(args);
     let default_width = if fine {
         "1920"
@@ -118,7 +124,7 @@ pub fn run(args: &[String]) -> Result<()> {
     let cached = args[0] == "path";
     ensure!(
         (3..=10).contains(&args.len()) || (!cached && (11..=12).contains(&args.len())),
-        "cinema path <file> <frame|first..last|all> [width] [spp] [directory] [angle] [f-stop] [focus_m|auto] [mode]\ncinema study <name|tealight> <frame|first..last|all> [width] [spp] [directory] [mode] [angle] [f-stop] [focus_m|auto] [cpu|surface|gpu|fine|flip|apic|soap|soap-burst|soap-natural|soap-contact|soap-macro|soap-merge|soap-foam|soap-ligament|combustion|coupled|coupled-pool|coupled-runoff|coupled-flame] [fps]"
+        "cinema path <file> <frame|first..last|all> [width] [spp] [directory] [angle] [f-stop] [focus_m|auto] [mode]\ncinema study <name|tealight> <frame|first..last|all|end (tealight only)> [width] [spp] [directory] [mode] [angle] [f-stop] [focus_m|auto] [cpu|surface|gpu|fine|flip|apic|soap|soap-burst|soap-natural|soap-contact|soap-macro|soap-merge|soap-foam|soap-ligament|combustion|coupled|coupled-pool|coupled-runoff|coupled-flame] [fps]"
     );
     let default_folder = if cached {
         "target/path-film"
@@ -755,6 +761,18 @@ impl Source {
             }
         }
     }
+}
+
+#[test]
+fn tealight_closing_still_is_separate_from_movie() -> Result<()> {
+    let mut args = ["study", "tealight", "end"].map(String::from);
+    assert_eq!(capture(&args, "")?.frames, 96..97);
+    args[2] = "all".into();
+    assert_eq!(capture(&args, "")?.frames, 0..96);
+    args[2] = "end".into();
+    args[1] = "splash".into();
+    assert!(capture(&args, "").is_err());
+    Ok(())
 }
 
 #[test]

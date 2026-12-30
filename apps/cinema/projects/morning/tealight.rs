@@ -1,6 +1,7 @@
 //! A macro tea-light shot. Geometry and light are authored in solver units.
 //! Neither the solver nor the path tracer consumes the reference photographs.
 pub(super) mod optics;
+mod surfaces;
 use super::burner::Candle;
 use anyhow::Result;
 use athena_prism::{
@@ -16,13 +17,20 @@ use std::f64::consts::FRAC_PI_2;
 const WAX: f64 = 1.409;
 const DISTANCE: f64 = 7.8;
 const HEIGHT: f64 = 2.10;
-const PITCH: f64 = 0.106;
+const PITCH: f64 = 0.105;
 
 // The wick sits near the right side of the gas domain, leaving room
 // for a leftward puff. Keep the emitter proposal in the same units.
 const SCALE: f32 = 0.554;
 const EXTENT: [f32; 3] = [3.5, 1.6, 2.56];
 const TIP: [f32; 3] = [3.03, 0.8, 0.513];
+
+pub(super) const EXTINCTION: f32 = 885.;
+pub(super) const PRE_ROLL: f32 = 2.5;
+
+pub(super) fn mist(device: &wgpu::Device, dt: f32) -> Result<athena::rt::volume::Mist> {
+    athena::rt::volume::Mist::new(device, EXTENT, TIP, dt)
+}
 
 pub(super) fn gas(
     device: &wgpu::Device,
@@ -34,42 +42,55 @@ pub(super) fn gas(
         length / 128.
     });
     let mut gas = candle::Candle::new(device, domain, TIP, candle::Material::default());
-    gas.set_mixing_length(0.607);
+    gas.set_mixing_length(0.682);
     gas.set_reaction_rate(44.);
     gas.set_soot_kinetics(103., 0.001);
     Box::new(gas)
 }
 
 pub(super) fn calibrate(flame: &mut athena::rt::Flame) -> Result<()> {
-    let origin = DVec3::new(0.003, -0.009, WAX + 0.113)
-        - DVec3::from_array(TIP.map(f64::from)) * f64::from(SCALE);
+    let origin =
+        DVec3::new(0.003, -0.009, WAX + 0.119) - DVec3::from_array(TIP.map(f64::from)) * f64::from(SCALE);
     let extent = EXTENT.map(|length| {
         length * SCALE
     });
     flame.reaction_response(1., 15., TIP[2] * SCALE, 0.081)?;
-    flame.calibrate(origin, extent, [298000., 623000., 1540000.], 1. / SCALE, 1.92)
+    flame.calibrate(origin, extent, [440000., 880000., 2190000.], 1. / SCALE, 1.92)
+}
+
+// Approximate pressure-driven release with a fitted crosswind threshold.
+// Keep unreleased tracer in the wick reservoir between gusts.
+pub(super) fn permeability(air: Drive, jet: Jet) -> f32 {
+    let speed = (air.wind[0] + jet.velocity[0]).abs();
+    let q = ((speed - 4.96) / 2.2).clamp(0., 1.);
+    0.057 + 0.46 * q * q * (3. - 2. * q)
 }
 
 pub(super) fn draught(t: f32, mut air: Drive, mut jet: Jet) -> (Drive, Jet) {
     let t = t - 0.136;
     let gust = (-((t - 2.78) / 0.122).powi(2)).exp();
     let wake = ((t - 2.71) * 8.0).clamp(0.0, 1.0);
-    air.wind[0] = air.wind[0] * 0.26 - wake * (1.68 + 0.54 * (t * 13.0).cos());
+    air.wind[0] = air.wind[0] * 0.26 - wake * (1.38 + 0.64 * (t * 13.0).cos());
     air.wind[1] = air.wind[1] * 0.33 + wake * (0.76 * (21. * t).sin() + 0.32 * (39. * t).cos());
     // The initial chimney draft subsides before the cross-flow arrives.
     let settling = 1. - (-3. * t.max(0.)).exp();
     air.wind[2] -= 0.68 * settling * (1. - wake);
-    air.wind[2] -= wake * (-0.04 + 2.74 * (14. * t).sin());
-    let eddy = 1.77 + 1.51 * (21. * t).cos();
-    jet.radius = 0.084 + 0.10 * wake;
+    air.wind[2] -= wake * (0.18 + 2.23 * (14. * t).sin());
+    let recovery = ((t - 3.16) * 4.6).clamp(0.0, 1.0);
+    let eddy = 1.18 + recovery * 1.09 + 0.49 * (21. * t).cos();
+    air.wind[0] -= 0.52 * recovery;
+    air.wind[2] += 0.17 * recovery;
+    jet.radius = 0.084 + 0.088 * wake;
     // A warm, buoyant core remains near the wick as the cold jet passes.
-    let recovery = ((t - 3.24) * 4.0).clamp(0.0, 1.0);
-    let shear = 1.62 * (10. * t).sin() + 0.82 * (9. * t + 4.5).sin();
-    let lift = 0.72 - air.wind[2] * 0.78 + 0.36 * (19. * t).sin();
+    let shear = 0.72 * (10. * t).sin() - 0.73;
+    let lift = 0.69 - air.wind[2] * 0.79 + 0.13 * (16. * t).sin();
+    let trailing = (-((t - 3.64) / 0.163).powi(2)).exp();
+    air.wind[0] -= 3.08 * trailing;
+    air.wind[2] += 0.85 * trailing;
     jet.velocity = [
-        -2.45 * gust - wake * eddy,
+        -2.45 * gust - wake * eddy - 2.45 * trailing,
         0.32 * gust + 0.88 * wake * (16. * t).sin(),
-        0.11 * gust + wake * (shear + (lift - shear) * recovery),
+        0.11 * gust + wake * (shear + (lift - shear) * recovery) + 0.55 * trailing,
     ];
     (air, jet)
 }
@@ -77,21 +98,22 @@ pub(super) fn draught(t: f32, mut air: Drive, mut jet: Jet) -> (Drive, Jet) {
 // The background is an analytic far-field light rig. Integrate the defocused
 // highlights against a clipped exit pupil once, independently of the near lens.
 fn sky() -> Result<Environment> {
-    let [width, height] = [2048_u32, 1024];
+    let [width, height] = [3072_u32, 1536];
     let pitch = PITCH as f32;
     let mut pixels = vec![[0.00032, 0.00030, 0.00018]; (width * height) as usize];
     let lights = [
-        (Vec2::new(623., 14.), 110., Vec3::new(1.38, 0.77, 0.153)),
-        (Vec2::new(486., 129.), 113., Vec3::new(0.012, 0.010, 0.004)),
-        (Vec2::new(122., 315.), 117., Vec3::new(0.002, 0.001, 0.0002)),
-        (Vec2::new(588., 384.), 113., Vec3::new(0.017, 0.012, 0.004)),
-        (Vec2::new(614., 45.), 109., Vec3::new(0.022, 0.016, 0.005)),
-        (Vec2::new(-102., 201.), 179., Vec3::new(0.006, 0.005, 0.0009)),
-        (Vec2::new(432., -363.), 164., Vec3::new(0.014, 0.011, 0.004)),
-        (Vec2::new(561., -281.), 161., Vec3::new(0.001, 0.001, 0.0005)),
+        (Vec2::new(624., 21.), 106., Vec3::new(1.35, 0.82, 0.14)),
+        (Vec2::new(485., 132.), 111., Vec3::new(0.006, 0.0047, 0.0016)),
+        (Vec2::new(136., 311.), 126., Vec3::new(0.0013, 0.00085, 0.00026)),
+        (Vec2::new(585., 376.), 105., Vec3::new(0.005, 0.004, 0.002)),
+        (Vec2::new(429., 408.), 98., Vec3::new(0.054, 0.041, 0.025)),
+        (Vec2::new(612., 41.), 115., Vec3::new(0.023, 0.017, 0.007)),
+        (Vec2::new(-131., 205.), 200., Vec3::new(0.007, 0.005, 0.001)),
+        (Vec2::new(422., -321.), 144., Vec3::new(0.022, 0.016, 0.006)),
+        (Vec2::new(514., -246.), 124., Vec3::new(0.029, 0.02, 0.01)),
         (Vec2::new(282., -117.), 149., Vec3::new(0.009, 0.007, 0.001)),
-        (Vec2::new(411., 110.), 123., Vec3::new(0.001, 0.001, 0.0002)),
-        (Vec2::new(810., 26.), 133., Vec3::new(0.018, 0.013, 0.005)),
+        (Vec2::new(440., 116.), 117., Vec3::new(0.0016, 0.0015, 0.00041)),
+        (Vec2::new(817., 29.), 139., Vec3::new(0.024, 0.014, 0.005)),
     ];
     let center = Vec2::new(384., 216.);
     let k = (DISTANCE / HEIGHT) as f32 * 432.;
@@ -105,15 +127,32 @@ fn sky() -> Result<Environment> {
             let p = center
                 + k * Vec2::new(-longitude.sin() * latitude.cos(), -z * pitch.cos() - y * pitch.sin())
                     / forward;
-            let mut color = Vec3::new(0.0016, 0.0021, 0.00018);
-            color += Vec3::new(0.004, 0.0018, 0.0002)
+            let mut color = Vec3::new(0.00158, 0.00207, 0.00025);
+            color += Vec3::new(0.00464, 0.00198, 0.00026)
                 * (-p.distance_squared(Vec2::new(614., 134.)) / 115000.).exp();
             for (light, radius, tint) in lights {
-                let offset = (light - center) * 0.106;
-                let r = p.distance(light - offset).max(p.distance(light + offset)) / radius;
-                let disk = 1. / (1. + ((r - 1.) * 174.).exp());
-                let edge = (-((r - 0.96) * 24.).powi(2)).exp();
-                color += tint * (disk * (1.01 - 0.31 * r * r) + 0.19 * edge);
+                let offset = (light - center) * 0.105;
+                let outside = p.distance(light - offset) / radius;
+                let inside = p.distance(light + offset) / radius;
+                let r = outside.max(inside);
+                if r > 1.12 {
+                    continue;
+                }
+                // Field-dependent vignetting and a narrow dispersive rim
+                // at the far aperture. Use angular coordinates for both
+                // the direct background and its reflection through glass.
+                let disk = 1. / (1. + ((r - 1.) * 206.).exp());
+                let edge = (-((r - 0.977) * 48.).powi(2)).exp();
+                let highlight = (-((outside - 0.982) * 49.).powi(2)).exp() * disk;
+                let glass = Vec3::new(0.18, 0.32, 0.37) * edge;
+                // Partial internal reflections collect on the outside rim,
+                // strongest on the side opposite the optical axis.
+                let radial = (light - center).normalize_or_zero();
+                let azimuth = radial.dot((p - light) / radius);
+                let glint = ((azimuth - 0.17) * 1.8).clamp(0., 1.);
+                let rim = (-((outside - 0.99) * 30.).powi(2)).exp() * disk;
+                let illumination = (1.1 - 0.44 * r.powi(2)) * disk;
+                color += tint * (Vec3::splat(illumination + 0.48 * highlight + 1.14 * glint * rim) + glass);
             }
             pixels[(row * width + col) as usize] = color.to_array();
         }
@@ -126,116 +165,39 @@ fn add(scene: &mut Scene, name: &str, mesh: Mesh, center: DVec3, material: Mater
     scene.add(name, Some(id), None, DMat4::from_translation(center), material)
 }
 
-fn sleeve() -> Result<Mesh> {
-    let mut profile = vec![
-        (0., -0.427),
-        (0.435, -0.427),
-        (0.468, -0.426),
-        (0.481, -0.423),
-        (0.490, -0.412),
-        (0.494, -0.394),
-        (0.494, -0.375),
-    ];
-    for k in 1..=44 {
-        let f = k as f32 / 44.;
-        profile.push((0.494 + 0.011 * f, -0.375 + 0.362 * f));
-    }
-    profile.extend([
-        (0.508, -0.007),
-        (0.508, 0.000),
-        (0.506, 0.005),
-        (0.503, 0.006),
-        (0.500, 0.004),
-        (0.499, -0.004),
-        (0.488, -0.396),
-        (0., -0.396),
-    ]);
-    let body = solids::lathe(&profile, 384);
-    let mut vertices = body.vertices().to_vec();
-    for v in &mut vertices {
-        let p = Vec3::from(v.position);
-        let a = p.y.atan2(p.x);
-        let radial = Vec3::new(a.cos(), a.sin(), 0.);
-        let ripple = (a * 13. + p.z * 4.).sin() * 0.00055 + (a * 31. - p.z * 7.).sin() * 0.00022;
-        if p.truncate().length() > 0.43 {
-            let crease = (7. * a + 1.3).cos() * (5. * a - 2.2).sin();
-            let heel = (-((p.z + 0.384) / 0.036).powi(2)).exp();
-            let wrinkle = 0.006 * crease * heel;
-            let free_edge = ((p.z + 0.404) / 0.04).clamp(0., 1.);
-            let lift = free_edge * (0.002 * (6. * a).cos() + 0.0012 * (15. * a).cos());
-            v.position = (p + radial * (ripple + wrinkle) + Vec3::Z * lift).to_array();
-            let slope = (a * 13. + p.z * 4.).cos() * 0.014 + (a * 31. - p.z * 7.).cos() * 0.013;
-            let n = Vec3::from(v.normal);
-            let dimple = (41. * a + 12. * p.z).sin() * (36. * p.z + 19. * a).cos();
-            // Break up regular tool marks without a time-varying noise texture.
-            let drift = 1.5 * (31. * a + 62. * p.z).sin() + 2.1 * dimple;
-            let grain = (137. * a + 174. * p.z + drift).sin() * (102. * a - 263. * p.z - drift).cos();
-            let pit = (74. * a - 153. * p.z).cos() * (33. * a + 97. * p.z).sin();
-            let tangent = Vec3::Z.cross(radial) * (slope + 0.052 * dimple + 0.088 * grain + 0.063 * pit);
-            let vertical = 0.066 * grain + 0.048 * pit - wrinkle * (p.z + 0.384) * 1543.;
-            v.normal = (n - (tangent + vertical * Vec3::Z) * n.dot(radial)).normalize().to_array();
-        }
-    }
-    Mesh::new(vertices)
-}
-
-// Sparse residue and hairline scratches on the mirror. Keep positions
-// stable in world space so they follow focus and perspective during the dolly.
-fn residue() -> Result<Mesh> {
-    let mut state = 3731_u32;
-    let mut unit = || {
-        state = state.wrapping_mul(1664525).wrapping_add(1013904223);
-        (state >> 8) as f32 / 16777216.
-    };
-    let mut marks = Vec::new();
-    for _ in 0..3700 {
-        let x = 4.1 * (unit() - 0.5);
-        let y = 4.6 * unit() - 3.65;
-        let p = Vec3::new(x, y, 0.00061);
-        if p.truncate().length_squared() < 0.25 {
-            continue;
-        }
-        let angle = std::f32::consts::TAU * unit();
-        let size = 0.002 + 0.006 * unit().powi(4);
-        let mut length = size;
-        if unit() < 0.06 {
-            length *= 6.;
-        }
-        let axis = Vec3::new(angle.cos(), angle.sin(), 0.);
-        let u = length * axis;
-        let v = size * Vec3::Z.cross(axis);
-        for corner in [p - u, p - v, p + u, p - u, p + u, p + v] {
-            marks.push(Vertex::new(corner, Vec3::Z));
-        }
-    }
-    Mesh::new(marks)
-}
-
 fn studio() -> Result<Lighting> {
     let lights = vec![
+        // A high warm bounce card lights the opposite face of the foil
+        // in the mirror. Keep the lower edge clear of the viewing cone.
+        Rectangle {
+            center: DVec3::new(5.1, -9.25, 2.64),
+            u: Vec3::X * 4.81,
+            v: -Vec3::Z * 1.02,
+            radiance: Vec3::new(0.293, 0.277, 0.24),
+        },
         Rectangle {
             center: DVec3::new(1.96, -2.23, 1.43),
             u: Vec3::new(0.31, 0.235, 0.),
             v: -Vec3::Z * 1.83,
-            radiance: Vec3::new(0.68, 0.67, 0.58),
+            radiance: Vec3::new(0.80, 0.81, 0.75),
         },
         Rectangle {
             center: DVec3::new(2.88, -1.35, 1.47),
             u: Vec3::new(2.6, 1.55, 0.),
             v: -Vec3::Z * 1.75,
-            radiance: Vec3::new(0.114, 0.124, 0.118),
+            radiance: Vec3::new(0.081, 0.089, 0.085),
         },
         Rectangle {
             center: DVec3::new(2.8, 0.9, 1.7),
             u: Vec3::Z * 1.8,
             v: Vec3::Y * 0.56,
-            radiance: Vec3::new(0.102, 0.136, 0.27),
+            radiance: Vec3::new(0.13, 0.171, 0.3),
         },
         Rectangle {
-            center: DVec3::new(-3.15, 2.6, 1.8),
-            u: Vec3::X * 0.48,
+            center: DVec3::new(-3.15, 1.7, 1.8),
+            u: Vec3::X * 0.81,
             v: Vec3::Z * 1.34,
-            radiance: Vec3::new(0.43, 0.33, 0.225),
+            radiance: Vec3::new(0.23, 0.194, 0.166),
         },
         Rectangle {
             center: DVec3::new(0.92, 2.45, 3.89),
@@ -249,6 +211,16 @@ fn studio() -> Result<Lighting> {
         environment: sky()?,
         ..Default::default()
     })
+}
+
+// A soft flag crosses the narrow side light ahead of the draught.
+// Model the penumbra and core separately from the candle bounce.
+fn side_visibility(seconds: f32) -> f32 {
+    let cover = |start: f32, end: f32| {
+        let f = ((seconds - start) / (end - start)).clamp(0., 1.);
+        f * f * (3. - 2. * f)
+    };
+    1. - (0.32 * cover(0.95, 1.33) + 0.68 * cover(1.21, 1.57))
 }
 
 pub(super) struct Study {
@@ -266,12 +238,12 @@ impl Study {
         let metal = add(
             &mut scene,
             "Pressed aluminum",
-            sleeve()?,
+            surfaces::sleeve()?,
             center,
             Material {
-                roughness: 0.46,
-                metallic: 0.917,
-                ..Material::metal([201, 202, 205])
+                roughness: 0.405,
+                metallic: 0.899,
+                ..Material::metal([221, 223, 232])
             },
         );
         lighting.materials.insert(
@@ -292,7 +264,8 @@ impl Study {
                 (0.494, -0.001),
                 (0.483, -0.006),
                 (0.45, -0.009),
-                (0.07, -0.008),
+                (0.16, -0.007),
+                (0.07, -0.005),
                 (0.03, -0.005),
                 (0., -0.003),
             ],
@@ -305,31 +278,27 @@ impl Study {
             center,
             Material {
                 metallic: 0.,
-                roughness: 0.36,
-                ..Material::paint([223, 203, 171])
+                roughness: 0.114,
+                ..Material::paint([250, 223, 187])
             },
         );
         lighting.materials.insert(
             wax,
             Bsdf::Diffusion {
                 ior: 1.43,
-                transport: [0.07, 0.049, 0.031],
-                transmission: 0.54,
+                transport: [0.094, 0.064, 0.038],
+                transmission: 0.41,
             },
-        );
-        let crimp = solids::lathe(
-            &[(0.476, -0.426), (0.487, -0.423), (0.493, -0.412), (0.495, -0.403), (0.493, -0.394), (0.488, -0.389)],
-            384,
         );
         add(
             &mut scene,
             "Burnished foot",
-            crimp,
+            surfaces::foot()?,
             center,
             Material {
-                metallic: 0.8,
-                roughness: 0.56,
-                ..Material::metal([198, 159, 112])
+                metallic: 0.34,
+                roughness: 0.455,
+                ..Material::metal([247, 197, 134])
             },
         );
         let wick = solids::lathe(
@@ -337,9 +306,9 @@ impl Study {
                 (0., -0.012),
                 (0.02, -0.012),
                 (0.012, 0.036),
-                (0.017, 0.072),
+                (0.018, 0.072),
                 (0.022, 0.094),
-                (0.017, 0.106),
+                (0.018, 0.106),
                 (0., 0.108),
             ],
             42,
@@ -351,7 +320,7 @@ impl Study {
             center + DVec3::new(0.003, -0.009, 0.),
             Material::paint([29, 21, 17]),
         );
-        let ember = [(-0.007, 0.107), (0.014, 0.112)].map(|(x, z)| {
+        let ember = [(-0.009, 0.113), (0.015, 0.117)].map(|(x, z)| {
             add(
                 &mut scene,
                 "Wick tip",
@@ -361,23 +330,44 @@ impl Study {
             )
         });
         let floor = solids::extrude(&solids::rounded_rect(Vec2::new(4., 3.), 0.015), &[], 0.025, false);
-        add(
+        let glass = add(
             &mut scene,
             "Smoked mirror",
             floor,
-            DVec3::new(0., -2.02, WAX - 0.4395),
+            DVec3::new(0., -2.08, WAX - 0.4395),
             Material {
-                metallic: 0.959,
-                roughness: 0.061,
-                ..Material::metal([228, 218, 184])
+                metallic: 0.,
+                roughness: 0.,
+                ..Material::paint([255, 255, 255])
+            },
+        );
+        lighting.materials.insert(
+            glass,
+            Bsdf::Medium {
+                ior: 1.61,
+                absorption: [2.7, 3., 4.4],
+            },
+        );
+        add(
+            &mut scene,
+            "Back edge of glass",
+            solids::extrude(&solids::rounded_rect(Vec2::new(4.01, 0.045), 0.013), &[], 0.082, false),
+            DVec3::new(0., 0.967, WAX - 0.45),
+            Material {
+                roughness: 0.51,
+                metallic: 0.63,
+                ..Material::metal([48, 44, 32])
             },
         );
         add(
             &mut scene,
             "Surface residue",
-            residue()?,
+            surfaces::residue()?,
             center - DVec3::Z * 0.427,
-            Material::paint([38, 32, 21]),
+            Material {
+                roughness: 0.97,
+                ..Material::paint([40, 34, 25])
+            },
         );
         Ok(Self {
             candle: Candle::tea_light(gpu)?,
@@ -404,19 +394,36 @@ impl Study {
             zoom: 1.,
             perspective: true,
         });
-        view.exposure = 3.4;
+        // A small camera exposure recovery after extinction.
+        let frame_time = (seconds * 24.).round() as f32 / 24.;
+        let recovery = 1. - (-3. * (frame_time - 2.82).max(0.)).exp();
+        view.exposure = 3.4 + 0.42 * recovery;
         let mut lighting = self.lighting.clone();
+        // Overhead bounce fades at extinction.
+        let bounce = ((2.86 - frame_time) / 0.09).clamp(0., 1.);
         lighting.lights.push(Rectangle {
-            center: DVec3::new(-2.34, -2.6, 1.64),
-            u: Vec3::X * 1.41,
-            v: -Vec3::Z * 2.,
-            radiance: Vec3::new(0.049, 0.035, 0.019),
+            center: DVec3::new(1.93, -1.36, 1.256),
+            u: Vec3::new(0.104, 0.181, 0.),
+            v: -Vec3::Z * 0.52,
+            radiance: Vec3::new(0.9, 0.906, 0.85) * (0.03 + side_visibility(frame_time)),
+        });
+        lighting.lights.push(Rectangle {
+            center: DVec3::new(-2.08, -8.8, 1.99),
+            u: Vec3::X * 9.6,
+            v: -Vec3::Z * 4.8,
+            radiance: Vec3::new(0.015, 0.013, 0.011),
+        });
+        lighting.lights.push(Rectangle {
+            center: DVec3::new(-2.68, -2.26, 1.46),
+            u: Vec3::X * 2.35,
+            v: -Vec3::Z * 2.1,
+            radiance: Vec3::new(0.033, 0.026, 0.02),
         });
         lighting.lights.push(Rectangle {
             center: DVec3::new(0., 0.15, 4.2),
             u: Vec3::X * 1.4,
             v: -Vec3::Y * 1.6,
-            radiance: Vec3::new(3.35, 3.27, 3.1),
+            radiance: Vec3::new(3.44, 3.45, 3.29) + Vec3::new(3.8, 3.28, 2.4) * bounce,
         });
         let cooling = (-1.1 * (seconds as f32 - 2.97).max(0.)).exp();
         for ember in self.ember {

@@ -11,6 +11,7 @@ struct GasParams {
     fuel: f32,
     forcing: vec4f,
     jet: vec4f,
+    kinetics: vec4f,
 }
 
 struct Feed {
@@ -179,7 +180,7 @@ fn wick(@builtin(local_invocation_index) lane: u32) {
     // condensate over a finite time even after vaporization has ceased.
     let available = feed.residue.x + 1.8 * evaporation + 9. * charred;
     let oxidation = 6. * pilot * wax.oxygen;
-    let vent = (1. - pilot) * (1.65 + 1.15 * gust);
+    let vent = gas.kinetics.w * (1. - pilot) * (1.65 + 1.15 * gust);
     let removal = oxidation + vent;
     let discharged = available * (1. - exp(-dt * removal));
     let released = discharged * vent / max(1e-8, removal);

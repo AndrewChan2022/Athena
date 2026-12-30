@@ -152,7 +152,7 @@ impl Combustion {
             wind,
             jet: profile,
             kinetics: wick.map_or([26., 1., 0., 0.], |candle| {
-                [candle.oxidation, candle.soot_yield, candle.mixing_length, 0.]
+                [candle.oxidation, candle.soot_yield, candle.mixing_length, candle.vent_scale]
             }),
             fuel: burner.fuel_rate,
             forcing: [burner.reaction_rate, burner.smoke_rate, burner.thermal_lift, burner.smoke_lift],
