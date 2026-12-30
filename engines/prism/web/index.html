@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>Prism · Engineering studies</title>
+    <link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+    <header>
+        <strong><svg width="30" height="28" viewBox="0 0 30 28" aria-hidden="true"><path fill="#78e1c3" d="M0 25 15 1 24 16 19 25Z"/><path fill="#739eff" d="M15 1 30 25H12Z"/></svg>Prism</strong>
+        <small>Engineering studies</small>
+        <span id="status" role="status">Starting WebGPU…</span>
+    </header>
+    <main>
+        <nav aria-label="Scene catalog" id="catalog"></nav>
+        <article>
+            <div class="heading">
+                <div><small id="category"></small><h1 id="title"></h1></div>
+                <button id="reset" disabled>Reset view</button>
+            </div>
+            <div id="stage">
+                <img id="poster" alt="">
+                <canvas hidden aria-label="Model viewport"></canvas>
+                <output id="hit" hidden></output>
+            </div>
+            <div class="stats">
+                <span id="fps" hidden title="Scene frames per second over the last half second. Idle means no new frame was needed."></span>
+                <span id="caption"></span>
+            </div>
+            <section id="motion" hidden>
+                <button id="play">Play</button>
+                <input id="time" aria-label="Timeline" type="range" min="0" max="1" step="0.001">
+                <select id="lane" aria-label="Method" hidden>
+                    <option>Forward</option><option>Reverse</option><option>Both ends</option><option>Interleaved</option>
+                </select>
+            </section>
+            <section id="cut" hidden>
+                <label>Section offset <input id="offset" type="range" min="-1.39" max="1.39" step="0.001"></label>
+            </section>
+            <p id="note"></p>
+            <aside><small>Try it</small> <span id="exercise"></span></aside>
+        </article>
+        <div class="inspector">
+            <small>View settings</small>
+            <fieldset disabled>
+                <label>Surface <select id="mode"><option>Studio</option><option>MatCap</option><option>Normals</option><option>Scalar</option></select></label>
+                <label>Quality
+                    <select id="aa">
+                        <optgroup label="Presets">
+                            <option value="performance">Performance</option>
+                            <option value="balanced">Balanced</option>
+                            <option value="quality" selected>Quality</option>
+                            <option value="ultra">Ultra</option>
+                        </optgroup>
+                        <optgroup label="Fixed sampling">
+                            <option value="off">Off</option>
+                            <option value="fxaa">FXAA</option>
+                            <option value="ssaa4">4× SSAA</option>
+                            <option value="msaa4">Forward MSAA 4×</option>
+                            <option value="deferred4">Deferred MSAA 4×</option>
+                            <option value="selective4">Selective MSAA 4×</option>
+                        </optgroup>
+                    </select>
+                </label>
+                <label>Line style
+                    <select id="line-mode">
+                        <option value="mesh">Mesh</option>
+                        <option value="features">Features</option>
+                        <option value="legacy">Legacy</option>
+                    </select>
+                </label>
+                <label>Width <output id="width"></output><input id="edges" type="range" min="0" max="4" step="0.01"></label>
+                <div id="line-options">
+                    <label id="crease-label">Crease <output id="degrees"></output><input id="crease" type="range" min="1" max="120"></label>
+                    <label>Opacity <input id="opacity" type="range" min="0" max="1" step="0.01"></label>
+                    <label>Depth bias × 10⁻⁶ <input id="bias" type="range" min="0" max="50" step="0.5"></label>
+                    <label>Dashed hidden lines <input type="checkbox" id="hidden-lines"></label>
+                </div>
+                <label>Ambient occlusion <input type="checkbox" id="ao"></label>
+                <label>Directional shadow <input type="checkbox" id="shadows"></label>
+            </fieldset>
+            <div id="legend" hidden>
+                <div id="ramp"></div>
+                <span id="bounds"></span>
+            </div>
+            <p id="guide"></p>
+            <details open>
+                <summary>Frame graph</summary>
+                <pre id="graph"></pre>
+                <p id="transfer"></p>
+            </details>
+            <details id="slots">
+                <summary>Texture slots</summary>
+                <p>Each name shows the first and last pass that need it. The index after the final pass marks an exported texture.</p>
+                <pre id="resources"></pre>
+            </details>
+        </div>
+    </main>
+    <script src="./catalog.js"></script>
+    <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Impulse · Liquid experiments</title>
+<style>
+    * {box-sizing:border-box}
+    body {margin:0;background:#09171e;color:#ecf6f8;font:16px system-ui}
+    main {width:min(100%,1000px);margin:auto;padding:4vw 3vw}
+    header,nav,.controls,footer {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    header,footer {justify-content:space-between}
+    h1 {font-size:clamp(23px,4vw,40px);letter-spacing:-.045em;margin:10px 0 20px}
+    small,footer {color:#9ebcc6;font-size:14px}
+    b {color:#5ae0cc;letter-spacing:.15em;font-size:13px}
+    button {border:1px solid #3a535f;border-radius:8px;background:transparent;color:inherit;padding:10px 15px;font:inherit;cursor:pointer}
+    button:hover {border-color:#62dfcb}
+    button[aria-pressed=true],#play {color:#072127;background:#62dfcb;border-color:#62dfcb}
+    canvas {display:block;width:100%;height:auto;background:#102630;border-radius:14px;margin:18px 0;cursor:grab;touch-action:none}
+    canvas:active {cursor:grabbing}
+    input {flex:1;accent-color:#62dfcb;min-width:80px}
+    #clock {font-variant-numeric:tabular-nums}
+    footer {border-top:1px solid #2c454f;margin-top:20px;padding-top:14px}
+</style>
+<main>
+    <header><b>IMPULSE</b><small>3D particle replay · SI units</small></header>
+    <h1>Liquid experiments</h1>
+    <nav aria-label="Experiment">
+        <button>Dam break</button><button>Wave</button><button>Floating sphere</button>
+    </nav>
+    <canvas width="1440" height="760" aria-label="Liquid markers and tank boundaries. Drag to rotate the view."></canvas>
+    <div class="controls">
+        <button id="play">Play</button>
+        <input type="range" min="0" value="0" aria-label="Frame">
+        <span id="clock"></span>
+        <button id="reset">Front view</button>
+    </div>
+    <footer><span id="summary"></span><span>Drag to orbit · ¼ speed</span></footer>
+</main>
+<script>
+    const scenes = [
+        {method:'DFSPH', size:[1600,300,1000], duration:0.64, frames:[/*dam*/]},
+        {method:'APIC', size:[2000,400,1400], duration:1, frames:[/*wave*/]},
+        {method:'DFSPH + rigid sphere', size:[800,600,1000], duration:1, frames:[/*sphere*/]}
+    ];
+    const canvas = document.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const scrub = document.querySelector('input');
+    const play = document.querySelector('#play');
+    const tabs = Array.from(document.querySelectorAll('nav button'));
+    let angle = -0.26;
+    let tilt = 0.15;
+    let scene;
+    let t = 0;
+    let playing = false;
+    let previous = 0;
+    let drag;
+    function draw() {
+        const [w,d,h] = scene.size;
+        const scale = Math.min(1300/Math.hypot(w,d),665/(h*Math.cos(tilt)+Math.hypot(w,d)*Math.abs(Math.sin(tilt))));
+        const index = Math.round(t/scene.duration*(scene.frames.length-1));
+        const frame = scene.frames[index];
+        const ball = scene===scenes[2];
+        const count = frame.length/3-Number(ball);
+        function project(x,y,z) {
+            const a = x-w/2;
+            const b = y-d/2;
+            const c = z-h/2;
+            const depth = a*Math.sin(angle)+b*Math.cos(angle);
+            return [720+scale*(a*Math.cos(angle)-b*Math.sin(angle)),380-scale*(c*Math.cos(tilt)+depth*Math.sin(tilt)),depth*Math.cos(tilt)-c*Math.sin(tilt)];
+        }
+        ctx.clearRect(0,0,1440,760);
+        ctx.strokeStyle='#42616d';
+        ctx.lineWidth=2;
+        ctx.beginPath();
+        for (let i=0;i<8;i++) {
+            const p=project(i&1?w:0,i&2?d:0,i&4?h:0);
+            for (const bit of [1,2,4]) {
+                if (!(i&bit)) {
+                    const j=i|bit;
+                    const q=project(j&1?w:0,j&2?d:0,j&4?h:0);
+                    ctx.moveTo(p[0],p[1]);
+                    ctx.lineTo(q[0],q[1]);
+                }
+            }
+        }
+        ctx.stroke();
+        const points=[];
+        for (let i=0;i<frame.length;i+=3) {
+            points.push([...project(frame[i],frame[i+1],frame[i+2]),i===count*3]);
+        }
+        points.sort((a,b)=>b[2]-a[2]);
+        for (const [x,y,depth,solid] of points) {
+            ctx.fillStyle=solid?'#ffba68':'rgba(74,194,253,0.52)';
+            ctx.beginPath();
+            ctx.arc(x,y,scale*(solid?130:24),0,2*Math.PI);
+            ctx.fill();
+        }
+        scrub.value=index;
+        document.querySelector('#clock').textContent=t.toFixed(3)+' / '+scene.duration.toFixed(3)+' s';
+        document.querySelector('#summary').textContent=scene.method+' · '+count.toLocaleString('en')+' markers · '+(w/1000)+' m tank';
+    }
+    function pause() {
+        playing=false;
+        play.textContent='Play';
+    }
+    function select(i) {
+        pause();
+        scene=scenes[i];
+        t=0;
+        scrub.max=scene.frames.length-1;
+        tabs.forEach((tab,j)=>{
+            tab.setAttribute('aria-pressed',String(j===i));
+        });
+        draw();
+    }
+    function animate(now) {
+        if (playing) {
+            t=Math.min(scene.duration,t+(now-previous)/4000);
+            draw();
+            if (t>=scene.duration) {
+                pause();
+            }
+        }
+        previous=now;
+        requestAnimationFrame(animate);
+    }
+    play.onclick=()=>{
+        if (playing) {
+            pause();
+            return;
+        }
+        if (t>=scene.duration) {
+            t=0;
+        }
+        playing=true;
+        play.textContent='Pause';
+    };
+    scrub.oninput=()=>{
+        pause();
+        t=scene.duration*Number(scrub.value)/Number(scrub.max);
+        draw();
+    };
+    document.querySelector('#reset').onclick=()=>{
+        angle=0;
+        tilt=0;
+        draw();
+    };
+    canvas.onpointerdown=(e)=>{
+        canvas.setPointerCapture(e.pointerId);
+        drag=[e.clientX,e.clientY,angle,tilt];
+    };
+    canvas.onpointermove=(e)=>{
+        if (drag) {
+            angle=drag[2]+(e.clientX-drag[0])*0.008;
+            tilt=Math.max(-0.8,Math.min(0.8,drag[3]+(e.clientY-drag[1])*0.006));
+            draw();
+        }
+    };
+    canvas.onlostpointercapture=()=>{
+        drag=null;
+    };
+    tabs.forEach((tab,i)=>{
+        tab.onclick=()=>{
+            select(i);
+        };
+    });
+    select(0);
+    requestAnimationFrame(animate);
+</script>
+</html>

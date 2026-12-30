@@ -1,0 +1,26 @@
+name: Workspace checks
+
+on:
+    push:
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    rust:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
+            - name: Select stable Rust
+              run: rustup default stable
+            - name: Test the CPU physics engine
+              run: cargo test --locked -p athena-impulse
+            - name: Test the standalone Athena API
+              run: cargo test --locked -p athena --test standalone
+            - name: Check all native targets and ray-tracing code
+              run: cargo check --locked --workspace --all-targets --features rt
+            - name: Check the Cinema Python modules
+              run: python3 -m compileall -q apps/cinema/production apps/cinema/validation

@@ -1,0 +1,15 @@
+[package]
+license.workspace = true
+repository.workspace = true
+name = "impulse-fields"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[dependencies]
+wgpu = "24"
+bytemuck = { version = "1", features = ["derive"] }
+athena-impulse = { path = "../.." }
+
+[dev-dependencies]
+pollster = "0.4"

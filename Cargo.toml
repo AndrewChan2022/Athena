@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = [
+    "engines/impulse",
+    "engines/impulse/compute/gpu",
+    "engines/prism",
+    "frameworks/athena",
+    "apps/cinema",
+]
+
+[workspace.package]
+license = "MIT"
+repository = "https://github.com/AndrewChan2022/Athena"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+debug = 0

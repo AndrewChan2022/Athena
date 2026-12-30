@@ -1,0 +1,124 @@
+[package]
+license.workspace = true
+repository.workspace = true
+name = "athena-prism"
+version = "0.1.0"
+edition = "2024"
+description = "Prism engineering visualization for CAD and Hex8 data"
+publish = false
+default-run = "prism"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = ["desktop"]
+rt = ["native", "image/hdr", "dep:exr", "dep:rayon"]
+desktop = ["native", "dep:eframe", "dep:half", "dep:base64"]
+native = ["dep:pollster", "dep:image"]
+python = ["native", "dep:pyo3"]
+browser = ["dep:wasm-bindgen", "dep:wasm-bindgen-futures", "dep:web-sys", "dep:console_error_panic_hook"]
+
+[dependencies]
+anyhow = "1"
+bytemuck = { version = "1", features = ["derive"] }
+glam = { version = "0.30", features = ["bytemuck"] }
+wgpu = "24"
+earcutr = "0.4"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+pyo3 = { version = "0.27", features = ["extension-module", "abi3-py310"], optional = true }
+eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "wgpu", "x11", "wayland"], optional = true }
+pollster = { version = "0.4", optional = true }
+base64 = { version = "0.22", optional = true }
+half = { version = "2", optional = true }
+exr = { version = "1.74", optional = true }
+rayon = { version = "1.10", optional = true }
+image = { version = "0.25", default-features = false, features = ["png"], optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { version = "=0.2.130", optional = true }
+wasm-bindgen-futures = { version = "0.4", optional = true }
+web-sys = { version = "0.3", features = ["HtmlCanvasElement"], optional = true }
+console_error_panic_hook = { version = "0.1", optional = true }
+
+[[bin]]
+name = "prism"
+path = "src/main.rs"
+required-features = ["desktop"]
+
+[[example]]
+name = "offscreen"
+required-features = ["desktop"]
+
+[[example]]
+name = "orbit"
+required-features = ["native"]
+
+[[example]]
+name = "quality"
+required-features = ["native"]
+
+[[example]]
+name = "bench_msaa"
+required-features = ["desktop"]
+
+[[example]]
+name = "transport"
+required-features = ["rt"]
+
+[[example]]
+name = "path_studio"
+required-features = ["rt"]
+
+[[example]]
+name = "rt_studio"
+required-features = ["rt"]
+
+[[example]]
+name = "reference"
+required-features = ["native"]
+
+[[example]]
+name = "deflicker"
+required-features = ["rt"]
+
+[[example]]
+name = "material_studio"
+required-features = ["rt"]
+
+[[example]]
+name = "material_finish"
+required-features = ["rt"]
+
+[[example]]
+name = "sampling"
+required-features = ["rt"]
+
+[[example]]
+name = "sampling_motion"
+required-features = ["rt"]
+
+[[example]]
+name = "moving_caustics"
+required-features = ["rt"]
+
+[[example]]
+name = "light_paths"
+required-features = ["rt"]
+
+[[example]]
+name = "caustic_guiding"
+required-features = ["rt"]
+
+[[example]]
+name = "restir_transport"
+required-features = ["rt"]
+
+[[example]]
+name = "restir_di"
+required-features = ["rt"]
+
+[[example]]
+name = "optical_boundaries"
+required-features = ["rt"]

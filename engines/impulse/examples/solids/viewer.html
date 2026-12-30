@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Impulse · Deformation lab</title>
+<style>
+    * {box-sizing:border-box}
+    body {margin:0;background:#10171f;color:#f3f6fb;font:16px system-ui}
+    main {max-width:1100px;margin:auto;padding:32px 4vw}
+    h1 {font-size:clamp(28px,4vw,44px);letter-spacing:-.05em;margin:8px 0 22px}
+    header,nav,footer,.controls {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    header,footer {justify-content:space-between}
+    b {color:#6ce4cd;letter-spacing:.15em;font-size:13px}
+    small,footer {color:#bed0df;font-size:14px}
+    button {border:1px solid #475662;color:inherit;background:transparent;border-radius:8px;font:inherit;padding:9px 16px;cursor:pointer}
+    button:hover {border-color:#6ce4cd}
+    button[aria-pressed=true],#play {background:#6ce4cd;border-color:#6ce4cd;color:#0f2530}
+    canvas {width:100%;display:block;aspect-ratio:2/1;border-radius:14px;background:radial-gradient(ellipse at 50% 45%,#2a3e50,#162430);margin:18px 0;touch-action:none;cursor:grab}
+    input {flex:1;min-width:80px;accent-color:#6ce4cd}
+    #time {font-variant-numeric:tabular-nums}
+    footer {border-top:1px solid #384651;padding-top:16px;margin-top:18px}
+</style>
+<main>
+    <header><b>IMPULSE</b><small id="method"></small></header>
+    <h1>Deformation lab</h1>
+    <nav aria-label="Experiment"></nav>
+    <canvas width="1600" height="800" aria-label="Recorded simulated vertices. Drag to rotate the view."></canvas>
+    <div class="controls">
+        <button id="play">Play</button><input type="range" min="0" aria-label="Frame">
+        <span id="time"></span><button id="reset">Reset view</button>
+    </div>
+    <footer><span id="detail"></span><span>Drag to orbit · Recorded 3D positions</span></footer>
+</main>
+<script>
+    const experiments=[/*frames*/];
+    const get=s=>document.querySelector(s);
+    const canvas=get('canvas');
+    const ctx=canvas.getContext('2d');
+    const scrub=get('input');
+    const play=get('#play');
+    let current,angle,tilt,scale,center,drag;
+    let running=false;
+    let initial=true;
+    let phase=0;
+    let last=0;
+    function project(x,y,z) {
+        x-=center[0];
+        y-=center[1];
+        z-=center[2];
+        const depth=x*Math.sin(angle)+y*Math.cos(angle);
+        return [800+scale*(x*Math.cos(angle)-y*Math.sin(angle)),400-scale*(depth*Math.sin(tilt)+z*Math.cos(tilt)),scale*(depth*Math.cos(tilt)-z*Math.sin(tilt))];
+    }
+    function path(indices,points) {
+        ctx.beginPath();
+        for(const i of indices) {
+            ctx.lineTo(points[i][0],points[i][1]);
+        }
+    }
+    function draw() {
+        const ix=Math.round(phase*(current.frames.length-1));
+        const frame=current.frames[ix];
+        const points=[];
+        for(let i=0;i<frame.length;i+=3) {
+            points.push(project(frame[i]/1e5,frame[i+1]/1e5,frame[i+2]/1e5));
+        }
+        ctx.clearRect(0,0,1600,800);
+        const faces=[];
+        for(const tri of current.triangles) {
+            const [a,b,c]=tri.map(i=>points[i]);
+            const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2];
+            const u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2];
+            const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;
+            const light=Math.abs(nx*.37+ny*.67+nz*.64)/Math.max(1e-10,Math.hypot(nx,ny,nz));
+            faces.push({tri,light,depth:(a[2]+b[2]+c[2])/3});
+        }
+        if (current.sphere) {
+            const [x,y,z,r]=current.sphere;
+            const [a,b,d]=project(x,y,z);
+            const radius=r*scale;
+            const shader=ctx.createRadialGradient(a-radius*.33,b-radius*.45,0,a,b,radius);
+            shader.addColorStop(0,'#ffdb94');
+            shader.addColorStop(1,'#a85828');
+            ctx.fillStyle=shader;
+            ctx.beginPath();
+            ctx.arc(a,b,radius,0,2*Math.PI);
+            ctx.fill();
+            for(const face of faces) {
+                const [i,j,k]=face.tri;
+                const dx=(points[i][0]+points[j][0]+points[k][0])/3-a;
+                const dy=(points[i][1]+points[j][1]+points[k][1])/3-b;
+                const q=radius*radius-dx*dx-dy*dy;
+                face.hidden=q>0 && face.depth>d-Math.sqrt(q)+2;
+            }
+        }
+        faces.sort((a,b)=>b.depth-a.depth);
+        ctx.lineWidth=1.2;
+        for(const face of faces) {
+            if (face.hidden) {
+                continue;
+            }
+            path(face.tri,points);
+            ctx.closePath();
+            ctx.fillStyle='hsl(183,57%,'+(28+face.light*41)+'%)';
+            ctx.fill();
+            ctx.strokeStyle='#114656';
+            ctx.stroke();
+        }
+        if(!faces.length) {
+            path(points.map((_,i)=>i),points);
+            ctx.strokeStyle='#6ce4cd';
+            ctx.lineWidth=13;
+            ctx.stroke();
+            points.forEach(([x,y],i)=>{
+                ctx.fillStyle=i<2?'#ffb35c':'#ecfffe';
+                ctx.beginPath();
+                ctx.arc(x,y,i<2?13:6,0,Math.PI*2);
+                ctx.fill();
+            });
+        }
+        scrub.value=ix;
+        get('#time').textContent=current.duration?(phase*current.duration).toFixed(3)+' s':Math.round(phase*100)+'% load';
+    }
+    function reset() {
+        angle=current.name==='Beam'?-0.23:-0.47;
+        tilt=current.name==='Beam'?0.27:0.46;
+        draw();
+    }
+    function pause() {
+        running=false;
+        play.textContent='Play';
+    }
+    function select(scene) {
+        current=scene;
+        initial=true;
+        phase=scene.name==='Cloth'?0.4:1;
+        pause();
+        const low=[Infinity,Infinity,Infinity],high=low.map(x=>-x);
+        for(const frame of scene.frames) {
+            frame.forEach((n,i)=>{
+                low[i%3]=Math.min(low[i%3],n/1e5);
+                high[i%3]=Math.max(high[i%3],n/1e5);
+            });
+        }
+        center=low.map((v,i)=>(v+high[i])/2);
+        const size=low.map((v,i)=>high[i]-v);
+        scale=Math.min(1420/Math.hypot(size[0],size[1]),700/(size[2]+.41*Math.hypot(size[0],size[1])));
+        if(scene.name==='Cloth') {
+            scale*=1.3;
+        }
+        scrub.max=scene.frames.length-1;
+        get('#method').textContent=scene.method;
+        get('#detail').textContent=scene.detail;
+        document.querySelectorAll('nav button').forEach(b=>{
+            b.setAttribute('aria-pressed',String(b.textContent===scene.name));
+        });
+        reset();
+    }
+    for(const scene of experiments) {
+        const tab=document.createElement('button');
+        tab.textContent=scene.name;
+        tab.onclick=()=>{
+            select(scene);
+        };
+        get('nav').append(tab);
+    }
+    play.onclick=()=>{
+        if(running) {
+            pause();
+            return;
+        }
+        if(phase>=1 || initial) {
+            phase=0;
+        }
+        initial=false;
+        running=true;
+        play.textContent='Pause';
+    };
+    scrub.oninput=()=>{
+        pause();
+        initial=false;
+        phase=Number(scrub.value)/Number(scrub.max);
+        draw();
+    };
+    get('#reset').onclick=reset;
+    canvas.onpointerdown=e=>{
+        canvas.setPointerCapture(e.pointerId);
+        drag=[e.clientX,e.clientY,angle,tilt];
+    };
+    canvas.onpointermove=e=>{
+        if(drag) {
+            angle=drag[2]+(e.clientX-drag[0])*0.008;
+            tilt=Math.max(-1.4,Math.min(1.4,drag[3]+(e.clientY-drag[1])*0.006));
+            draw();
+        }
+    };
+    canvas.onlostpointercapture=()=>{
+        drag=null;
+    };
+    function animate(now) {
+        if(running) {
+            phase=Math.min(1,phase+(now-last)/(4000*(current.duration||1)));
+            draw();
+            if(phase>=1) {
+                pause();
+            }
+        }
+        last=now;
+        requestAnimationFrame(animate);
+    }
+    select(experiments[0]);
+    requestAnimationFrame(animate);
+</script>
+</html>

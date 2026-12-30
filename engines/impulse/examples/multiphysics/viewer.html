@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Impulse · Multiphysics</title>
+<style>
+    * {box-sizing:border-box}
+    body {margin:0;background:#0a111a;color:#eff5fc;font:15px system-ui;font-variant-numeric:tabular-nums}
+    main {max-width:1130px;margin:auto;padding:26px 4vw}
+    header,nav,.controls,footer,.line,.filters {display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+    header,footer,.line {justify-content:space-between}
+    b {color:#70e2ce;letter-spacing:.2em;font-size:12px}
+    h1 {font-size:clamp(30px,4vw,43px);letter-spacing:-.055em;margin:4px 0 18px}
+    small,footer,.line,p {color:#a9bdd2;font-size:13px;line-height:1.5}
+    button {cursor:pointer;font:inherit;color:inherit;border-radius:8px;border:1px solid #3c5268;background:#111e2c;padding:9px 15px}
+    button:hover {border-color:#70e2ce}
+    button[aria-pressed=true],#play {background:#70e2ce;color:#102228;border-color:#70e2ce}
+    article {display:grid;grid-template-columns:1.85fr 1fr;gap:15px;margin:18px 0}
+    section,aside {background:#142130;border-radius:15px;overflow:hidden;border:1px solid #26394c}
+    section {background:radial-gradient(ellipse at 50% 50%,#1c2c40,#0e1926);position:relative}
+    #view {display:block;width:100%;height:100%;aspect-ratio:1.2;cursor:grab;touch-action:none}
+    aside {padding:20px;display:flex;flex-direction:column;justify-content:center}
+    h2 {font-size:20px;margin:0 0 6px;letter-spacing:-.035em}
+    p {margin:0 0 14px}
+    .line {border-top:1px solid #2a3d51;padding:9px 0}
+    strong {font-size:16px;color:#ecf7ff}
+    #trend {display:block;width:100%;margin:10px 0 4px}
+    .filters {position:absolute;top:12px;left:12px}
+    .filters button {padding:5px 10px;font-size:12px}
+    #scale {position:absolute;bottom:12px;left:15px;color:#b6cddd;font-size:12px;pointer-events:none}
+    #legend {font-size:12px}
+    input {accent-color:#70e2ce;flex:1;min-width:75px}
+    output {min-width:80px;text-align:center}
+    footer {border-top:1px solid #27394a;padding-top:15px;margin-top:16px}
+    @media(max-width:780px) {
+        article {display:flex;flex-direction:column}
+        #view {aspect-ratio:1/1}
+        button {font-size:13px;padding:8px 9px}
+        aside {padding:15px}
+        #trend {max-width:440px}
+    }
+</style>
+<main>
+    <header><b>IMPULSE</b><small id="method"></small></header>
+    <h1>Multiphysics lab</h1>
+    <nav aria-label="Experiment"></nav>
+    <article>
+        <section>
+            <canvas id="view" width="960" height="800" aria-label="Simulated fields. Drag to orbit."></canvas>
+            <div class="filters"></div><span id="scale"></span>
+        </section>
+        <aside>
+            <h2></h2><p></p>
+            <div id="metrics"></div>
+            <canvas id="trend" width="600" height="196" aria-label="Time history"></canvas>
+            <div id="legend"></div>
+        </aside>
+    </article>
+    <div class="controls">
+        <button id="play">Play</button><input aria-label="Simulation frame" type="range" min="0">
+        <output></output><button id="reset">Reset view</button>
+    </div>
+    <footer><span id="note"></span><span>Drag to orbit · Scrub to inspect</span></footer>
+</main>
+<script>
+    const scenes=[/*scenes*/];
+    const get = selector => document.querySelector(selector);
+    const view = get('#view');
+    const ctx = view.getContext('2d');
+    const scrub = get('input');
+    const play = get('#play');
+    const buffer = document.createElement('canvas');
+    buffer.width = 324;
+    buffer.height = 270;
+    const layer = buffer.getContext('2d');
+    const descriptions = [
+        ['Reactive plume','A hot plate ignites the incoming fuel. Supply stops at 0.80 s. Watch the smoke rise as the gas cools.'],
+        ['Thermal exchange','A finite hot plate warms the gas above it. The gas carries heat upward while the plate cools.'],
+        ['Flexible membrane','Water falls onto a sheet fixed around its edges. The dry control uses the same sheet and gravity.']
+    ];
+    let id,scene,frame,yaw,tilt,drag,mode,baseline;
+    let playing = false;
+    let first = true;
+    const heatColor = '#ffad6e';
+    const coolColor = '#76dbff';
+
+    function project(x,y,z,scale) {
+        const d = x*Math.sin(yaw)+y*Math.cos(yaw);
+        return [480+scale*(x*Math.cos(yaw)-y*Math.sin(yaw)),
+            400-scale*(z*Math.cos(tilt)+d*Math.sin(tilt)),
+            d*Math.cos(tilt)-z*Math.sin(tilt)];
+    }
+
+    function polygon(points,fill,edge) {
+        ctx.beginPath();
+        for (const p of points) {
+            ctx.lineTo(p[0],p[1]);
+        }
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+    }
+
+    // Trilinear interpolation of the two recorded voxel fields along
+    // orthographic rays. Color and opacity are illustrative transfer functions.
+    function volume(sample) {
+        const [nx,ny,nz] = scene.size;
+        const plane = nx*ny;
+        const data = sample.data;
+        const heat = new Float32Array(plane*nz);
+        const soot = new Float32Array(plane*nz);
+        for (let i=0;i<data.length;i+=3) {
+            heat[data[i]] = data[i+1]*0.1;
+            soot[data[i]] = data[i+2]*0.000001;
+        }
+        const w = buffer.width;
+        const h = buffer.height;
+        const img = layer.createImageData(w,h);
+        const ca = Math.cos(yaw);
+        const sa = Math.sin(yaw);
+        const ct = Math.cos(tilt);
+        const st = Math.sin(tilt);
+        const scale = 7.2;
+        function trilinear(f,i,u,v,t) {
+            const j = i+plane;
+            return (1-t)*((1-v)*((1-u)*f[i]+u*f[i+1])+v*((1-u)*f[i+nx]+u*f[i+nx+1]))
+                +t*((1-v)*((1-u)*f[j]+u*f[j+1])+v*((1-u)*f[j+nx]+u*f[j+nx+1]));
+        }
+        for (let py=0;py<h;py++) {
+            const up = (h/2-py)/scale;
+            for (let px=0;px<w;px++) {
+                const side = (px-w/2)/scale;
+                let r=0,g=0,b=0,a=0;
+                for (let d=-18;d<=18 && a<0.996;d+=0.67) {
+                    const q = up*st+d*ct;
+                    const x = side*ca+q*sa+(nx-1)/2;
+                    const y = -side*sa+q*ca+(ny-1)/2;
+                    const z = up*ct-d*st+(nz-1)/2;
+                    if (x<0 || y<0 || z<0 || x>=nx-1 || y>=ny-1 || z>=nz-1) {
+                        continue;
+                    }
+                    const ix = Math.floor(x);
+                    const iy = Math.floor(y);
+                    const iz = Math.floor(z);
+                    const i = ix+iy*nx+iz*plane;
+                    const temp = trilinear(heat,i,x-ix,y-iy,z-iz);
+                    const smoke = trilinear(soot,i,x-ix,y-iy,z-iz);
+                    const fire = mode===2 ? 0 : Math.min(1,temp/(id===0 ? 490 : 210));
+                    const density = mode===1 ? 0 : Math.min(1,smoke*160);
+                    const f = fire*fire*0.52+fire*0.043;
+                    const s = density*(mode===2 ? 0.32 : 0.13*(1-fire));
+                    if (f+s<0.0002) {
+                        continue;
+                    }
+                    const mix = f/(f+s);
+                    const alpha = (1-a)*Math.min(1,f+s);
+                    const lit = Math.min(1,fire*1.15);
+                    r += alpha*(165+(90*mix));
+                    g += alpha*(190*(1-mix)+mix*(49+197*lit));
+                    b += alpha*(218*(1-mix)+mix*(14+168*lit*lit*lit));
+                    a += alpha;
+                }
+                if (a>0) {
+                    const offset = (py*w+px)*4;
+                    img.data[offset] = r/a;
+                    img.data[offset+1] = g/a;
+                    img.data[offset+2] = b/a;
+                    img.data[offset+3] = 255*a;
+                }
+            }
+        }
+        const unit = scale*view.width/w;
+        const floor = [[-9,-6],[9,-6],[9,6],[-9,6]];
+        polygon(floor.map(([x,y]) => project(x,y,-15,unit)),'#1d3246','#446079');
+        // Tick positions are in metres along the chamber's vertical axis.
+        const left = floor.map(([x,y]) => [x,y,project(x,y,0,unit)[0]]).sort((a,b) => a[2]-b[2])[0];
+        ctx.font = '18px system-ui';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#9db6cf';
+        ctx.strokeStyle = '#536e87';
+        ctx.beginPath();
+        for (let k=0;k<=4;k++) {
+            const [x,y] = project(left[0],left[1],-15+k*7.5,unit);
+            ctx.moveTo(x-12,y);
+            ctx.lineTo(x,y);
+            ctx.fillText((k*0.24).toFixed(2)+' m',x-20,y+6);
+        }
+        ctx.stroke();
+        const plate = [[-2,-1],[2,-1],[2,1],[-2,1]];
+        const light = Math.min(85,32+(sample.stats[1]-300)/13);
+        polygon(plate.map(([x,y]) => project(x,y,-14.8,unit)),'hsl(25 95% '+light+'%)','#ffc28d');
+        layer.putImageData(img,0,0);
+        ctx.drawImage(buffer,0,0,960,800);
+    }
+
+    function membrane(sample) {
+        const points = [];
+        const objects = [];
+        const data = sample.data;
+        for (let i=0;i<data.length;i+=3) {
+            points.push(project(data[i]/1e5-0.6,data[i+1]/1e5-0.6,data[i+2]/1e5-0.51,804));
+        }
+        for (const tri of scene.triangles) {
+            const face = tri.map(i => points[i]);
+            const depth = (face[0][2]+face[1][2]+face[2][2])/3;
+            objects.push({face,depth});
+        }
+        for (let i=scene.vertices;i<points.length;i++) {
+            objects.push({p:points[i],depth:points[i][2]});
+        }
+        objects.sort((a,b) => b.depth-a.depth);
+        for (const obj of objects) {
+            if (obj.face) {
+                polygon(obj.face,'#3a9a8a','#154955');
+            } else {
+                const [x,y] = obj.p;
+                const fill = ctx.createRadialGradient(x-6,y-7,1,x,y,16);
+                fill.addColorStop(0,'#ecfbff');
+                fill.addColorStop(0.4,'#77cdff');
+                fill.addColorStop(1,'#185993');
+                ctx.fillStyle = fill;
+                ctx.beginPath();
+                ctx.arc(x,y,16,0,2*Math.PI);
+                ctx.fill();
+            }
+        }
+    }
+
+    function chart() {
+        const c = get('#trend').getContext('2d');
+        c.clearRect(0,0,600,196);
+        const series = scene.frames.map(s => s.stats.slice(0,2));
+        const min = id===2 ? Math.min(0,...series.flat()) : 300;
+        const max = Math.max(...series.flat());
+        const x = i => 100+488*i/(series.length-1);
+        const y = v => 183-166*(v-min)/(max-min);
+        c.font = '22px system-ui';
+        c.textAlign = 'right';
+        c.fillStyle = '#adc4d8';
+        const units = value => id===2 ? (value*1000).toFixed(0)+' mm' : value.toFixed(0)+' K';
+        c.fillText(units(max),89,25);
+        c.fillText(units(min),89,187);
+        c.lineWidth = 1.5;
+        c.strokeStyle = '#385068';
+        for (let k=0;k<4;k++) {
+            c.beginPath();
+            c.moveTo(100,183-55*k);
+            c.lineTo(594,183-55*k);
+            c.stroke();
+        }
+        c.lineWidth = 3;
+        c.strokeStyle = '#eef7ffa0';
+        c.beginPath();
+        c.moveTo(x(frame),3);
+        c.lineTo(x(frame),195);
+        c.stroke();
+        for (let j=0;j<2;j++) {
+            c.strokeStyle = j===0 ? coolColor : heatColor;
+            c.beginPath();
+            series.forEach((pair,i) => {
+                c.lineTo(x(i),y(pair[j]));
+            });
+            c.stroke();
+            c.fillStyle = c.strokeStyle;
+            c.beginPath();
+            c.arc(x(frame),y(series[frame][j]),6,0,2*Math.PI);
+            c.fill();
+        }
+    }
+
+    function draw() {
+        const sample = scene.frames[frame];
+        const [a,b,c,d,e] = sample.stats;
+        ctx.clearRect(0,0,960,800);
+        let metrics;
+        if (id===2) {
+            membrane(sample);
+            metrics = [['Center sag',(a*1000).toFixed(1)+' mm'],['Dry control',(b*1000).toFixed(1)+' mm'],['Extra sag',((a-b)*1000).toFixed(1)+' mm'],['Vertical fluid impulse',c.toFixed(2)+' N·s']];
+        } else {
+            volume(sample);
+            metrics = [['Hottest gas',a.toFixed(1)+' K'],['Plate',b.toFixed(1)+' K'],['Heat from plate',d.toFixed(1)+' J']];
+            if (id===0) {
+                metrics.push(['Fuel burned',(c*1e6).toFixed(1)+' mg'],['Smoke mass',(e*1e6).toFixed(1)+' mg']);
+            }
+        }
+        get('#metrics').innerHTML = metrics.map(([k,v]) => '<div class="line">'+k+'<strong>'+v+'</strong></div>').join('');
+        chart();
+        scrub.value = frame;
+        get('output').textContent = (sample.time*1000).toFixed(0)+' ms';
+    }
+
+    function pause() {
+        playing = false;
+        play.textContent = frame===scene.frames.length-1 ? 'Replay' : 'Play';
+    }
+    function reset() {
+        yaw = id===2 ? -0.51 : -0.36;
+        tilt = id===2 ? 0.48 : 0.21;
+        draw();
+    }
+    function select(i) {
+        id = i;
+        scene = scenes[i];
+        first = true;
+        mode = i===1 ? 1 : 0;
+        frame = [47,52,31][i];
+        scrub.max = scene.frames.length-1;
+        get('h2').textContent = descriptions[i][0];
+        get('p').textContent = descriptions[i][1];
+        get('#method').textContent = i===2 ? 'DFSPH × XPBD' : 'Staggered grid · CPU';
+        get('#note').textContent = i===2 ? '196 water markers · 288 triangles · 1 ms steps' : '18 × 12 × 30 cells · 32 mm spacing · 6 ms steps';
+        get('#scale').textContent = i===2 ? '0.72 m sheet' : '0.96 m chamber · Illustrative colors';
+        get('#legend').innerHTML = '<span style="color:'+coolColor+'">● '+(i===2?'Loaded':'Gas maximum')+'</span>　<span style="color:'+heatColor+'">● '+(i===2?'Dry':'Plate')+'</span>';
+        get('nav').querySelectorAll('button').forEach((b,j) => {
+            b.setAttribute('aria-pressed',String(j===i));
+        });
+        const filters = get('.filters');
+        filters.replaceChildren();
+        if (i===0) {
+            ['Combined','Heat','Smoke'].forEach((label,k) => {
+                const button = document.createElement('button');
+                button.textContent = label;
+                button.setAttribute('aria-pressed',String(k===mode));
+                button.onclick = () => {
+                    mode = k;
+                    filters.querySelectorAll('button').forEach((b,j) => {
+                        b.setAttribute('aria-pressed',String(j===mode));
+                    });
+                    draw();
+                };
+                filters.append(button);
+            });
+        }
+        pause();
+        reset();
+    }
+    scenes.forEach((s,i) => {
+        const tab = document.createElement('button');
+        tab.textContent = s.name;
+        tab.onclick = () => {
+            select(i);
+        };
+        get('nav').append(tab);
+    });
+    play.onclick = () => {
+        if (playing) {
+            pause();
+            return;
+        }
+        if (first || frame>=Number(scrub.max)) {
+            frame = 0;
+        }
+        first = false;
+        baseline = performance.now()-frame*5400/Number(scrub.max);
+        playing = true;
+        play.textContent = 'Pause';
+        draw();
+    };
+    scrub.oninput = () => {
+        frame = Number(scrub.value);
+        first = false;
+        pause();
+        draw();
+    };
+    get('#reset').onclick = reset;
+    view.onpointerdown = e => {
+        view.setPointerCapture(e.pointerId);
+        drag = [e.clientX,e.clientY,yaw,tilt];
+    };
+    view.onlostpointercapture = () => {
+        drag = null;
+    };
+    view.onpointermove = e => {
+        if (drag) {
+            yaw = drag[2]+0.01*(e.clientX-drag[0]);
+            tilt = Math.max(-1.2,Math.min(1.2,drag[3]+0.01*(e.clientY-drag[1])));
+            draw();
+        }
+    };
+    function animate(now) {
+        if (playing) {
+            const limit = Number(scrub.max);
+            const next = Math.max(0,Math.min(limit,Math.floor((now-baseline)*limit/5400)));
+            if (next!==frame) {
+                frame = next;
+                draw();
+            }
+            if (frame===limit) {
+                pause();
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+    select(location.hash==='#sheet' ? 2 : location.hash==='#cooling' ? 1 : 0);
+    requestAnimationFrame(animate);
+</script>
+</html>

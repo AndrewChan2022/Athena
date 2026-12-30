@@ -1,0 +1,51 @@
+[package]
+license.workspace = true
+repository.workspace = true
+autoexamples = false
+name = "athena"
+description = "Athena procedural DCC framework for simulation and rendering"
+version = "0.1.0"
+edition = "2024"
+publish = false
+default-run = "impulse-effects"
+
+[features]
+rt = ["athena-prism/rt"]
+
+[dependencies]
+anyhow = "1"
+glam = "0.30"
+athena-impulse = { path = "../../engines/impulse" }
+athena-prism = { path = "../../engines/prism", default-features = false, features = ["native"] }
+pollster = "0.4"
+bytemuck = { version = "1", features = ["derive"] }
+wgpu = "24"
+impulse-fields = { path = "../../engines/impulse/compute/gpu" }
+
+[[bin]]
+name = "impulse-effects"
+path = "sandbox/main.rs"
+
+[[example]]
+name = "mesh_fem"
+path = "examples/mesh_fem.rs"
+
+[[example]]
+name = "resident"
+path = "examples/resident.rs"
+
+[[example]]
+name = "loaded_hex"
+path = "examples/loaded_hex/main.rs"
+
+[[example]]
+name = "impact_sheet"
+path = "examples/impact_sheet.rs"
+
+[lib]
+path = "lib.rs"
+
+[[example]]
+name = "live_fem"
+path = "examples/live_fem.rs"
+required-features = ["rt"]

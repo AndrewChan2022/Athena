@@ -1,0 +1,15 @@
+target/
+runs/
+captures/
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+node_modules/
+*.log
+*.exr
+*.mp4
+.DS_Store
+.vscode/
+.idea/

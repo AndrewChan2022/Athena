@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impulse • Hex8 compression</title>
+<style>
+    body { background: #f5f8fa; color: #192f40; font: 16px/1.5 "Segoe UI",sans-serif; margin: auto; padding: 3vw; max-width: 1080px; }
+    h1 { font-size: clamp(23px,3vw,34px); margin: 5px 0; }
+    header { border-bottom: 1px solid #bed1dc; padding-bottom: 1em; }
+    strong, a { color: #046071; }
+    main { display: grid; align-items: center; grid-template-columns: 3fr 1fr; gap: 20px; }
+    img { width: 100%; }
+    .scale { height: 13px; background: linear-gradient(to right,@palette); }
+    .ticks { display: flex; justify-content: space-between; font-size: 14px; }
+    #grid:checked ~ main img { content: url(mesh.png); }
+    footer { border-top: 1px solid #bed1dc; margin-top: 14px; padding-top: 12px; }
+    @media (max-width: 720px) {
+        main { grid-template-columns: 1fr; }
+    }
+</style>
+<header>
+    <strong>ATHENA &nbsp; / &nbsp; IMPULSE &nbsp; / &nbsp; PRISM</strong>
+    <h1>Hex8 compression under @force N</h1>
+    Illustrative load case · Fixed bottom plane · Uniform downward traction across the top faces
+</header>
+<input id="grid" type="checkbox"><label for="grid"> Show mesh edges</label>
+<main>
+    <img src="stress.png" alt="Von Mises stress on the deformed Hex8 exterior">
+    <div>
+        <strong>von Mises stress · kPa</strong>
+        <div class="scale"></div>
+        <div class="ticks"><span>0</span><span>@mid</span><span>@max</span></div>
+        <p>Peak displacement<br><strong>@peak mm</strong></p>
+        <p>Deformation at actual scale<br>Element-averaged Cauchy stress</p>
+        <p>Neo-Hookean solid<br>E = @young MPa<br>ν = @nu</p>
+    </div>
+</main>
+<footer>
+    <a href="nodes.csv">Nodal displacement, load and reaction</a> &nbsp; · &nbsp;
+    <a href="elements.csv">Element stresses</a>
+    <p>Material and supports are demonstration inputs. This result has no design certification.</p>
+</footer>
+</html>

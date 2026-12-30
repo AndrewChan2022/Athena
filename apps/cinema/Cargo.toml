@@ -1,0 +1,31 @@
+[package]
+license.workspace = true
+repository.workspace = true
+autoexamples = false
+name = "athena-cinema"
+version = "0.1.0"
+edition = "2024"
+publish = false
+default-run = "cinema"
+
+[features]
+rt = ["athena-prism/rt", "athena/rt"]
+
+[dependencies]
+anyhow = "1"
+glam = "0.30"
+athena-impulse = { path = "../../engines/impulse" }
+athena-prism = { path = "../../engines/prism", default-features = false, features = ["native"] }
+pollster = "0.4"
+bytemuck = { version = "1", features = ["derive"] }
+wgpu = "24"
+impulse-fields = { path = "../../engines/impulse/compute/gpu" }
+athena = { path = "../../frameworks/athena" }
+
+[[bin]]
+name = "cinema"
+path = "main.rs"
+
+[[bin]]
+name = "aurum"
+path = "projects/aurum/main.rs"

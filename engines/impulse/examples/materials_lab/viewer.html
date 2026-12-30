@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Impulse · Material response</title>
+<style>
+    * {box-sizing:border-box}
+    body {margin:0;background:#0c131b;color:#f2f7ff;font:15px system-ui}
+    main {max-width:1120px;padding:22px 4vw;margin:auto}
+    header,nav,footer,.controls,.legend {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+    header,footer,.legend {justify-content:space-between}
+    b {letter-spacing:.18em;font-size:12px;color:#69e2ce}
+    h1 {margin:5px 0 16px;font-size:clamp(28px,4vw,40px);letter-spacing:-.045em}
+    small,footer,.readout {color:#b9cdde;font-size:13px;font-variant-numeric:tabular-nums}
+    button {font:inherit;color:inherit;background:#121e2b;border:1px solid #3a5064;border-radius:9px;padding:8px 15px;cursor:pointer}
+    button:hover {border-color:#69e2ce}
+    button[aria-pressed=true],#play {background:#69e2ce;border-color:#69e2ce;color:#0a2024}
+    #panels {display:grid;gap:12px;margin:17px 0;grid-template-columns:1fr 1fr}
+    #panels.solo {grid-template-columns:1fr}
+    section {position:relative;background:radial-gradient(ellipse at 50% 65%,#283d52,#14212e);border-radius:14px;overflow:hidden;border:1px solid #263847}
+    .legend {padding:12px 16px 0;pointer-events:none}
+    .readout {padding:7px 16px 11px;background:#101b27;pointer-events:none}
+    canvas {display:block;width:100%;touch-action:none;cursor:grab}
+    input {min-width:90px;flex:1;accent-color:#69e2ce}
+    output {font-variant-numeric:tabular-nums;min-width:72px;text-align:center}
+    footer {margin-top:16px;padding-top:13px;border-top:1px solid #283948}
+    @media(max-width:690px) {
+        #panels {grid-template-columns:1fr}
+        button {padding:7px 10px}
+        .legend,.readout {font-size:12px}
+    }
+</style>
+<main>
+    <header><b>IMPULSE</b><small id="method"></small></header>
+    <h1>Material response</h1>
+    <nav aria-label="Experiment"></nav>
+    <div id="panels"></div>
+    <div class="controls">
+        <button id="play">Replay</button>
+        <input type="range" min="0" aria-label="Simulation frame">
+        <output></output>
+        <button id="reset">Reset view</button>
+    </div>
+    <footer><span id="note"></span><span>Drag to orbit · Recorded 3D positions</span></footer>
+</main>
+<script>
+    const records = [/*records*/];
+    const names = ['Compare', ...records.map(r => r.name)];
+    const hues = ['#cee8fa','#edbc68','#ef8e6b','#48d8c2','#7aaff9'];
+    const get = selector => document.querySelector(selector);
+    const scrub = get('input');
+    const play = get('#play');
+    const panels = get('#panels');
+    const sprites = new Map();
+    let views = [];
+    let drag;
+    let yaw, tilt, index, selected;
+    let running = false;
+    let baseTime = 0;
+
+    function sprite(color) {
+        if (!sprites.has(color)) {
+            const tile = document.createElement('canvas');
+            tile.width = tile.height = 84;
+            const ctx = tile.getContext('2d');
+            ctx.beginPath();
+            ctx.arc(42,42,41,0,2*Math.PI);
+            ctx.fillStyle = color;
+            ctx.fill();
+            const gradient = ctx.createRadialGradient(26,22,0,41,41,43);
+            gradient.addColorStop(0,'#ffffffbb');
+            gradient.addColorStop(0.35,'#ffffff08');
+            gradient.addColorStop(0.85,'#07162360');
+            gradient.addColorStop(1,'#031222a3');
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            sprites.set(color,tile);
+        }
+        return sprites.get(color);
+    }
+
+    function drawPanel(view) {
+        const {r,canvas,readout,id} = view;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        const impact = Boolean(r.striker);
+        const scale = Math.min(w/1.17,h/(impact ? 0.89 : 0.8+0.85*Math.max(0,Math.abs(Math.sin(tilt))-0.28)));
+        const ca = Math.cos(yaw);
+        const sa = Math.sin(yaw);
+        const ct = Math.cos(tilt);
+        const st = Math.sin(tilt);
+        function project(x,y,z) {
+            if (impact) {
+                y -= 0.07;
+            } else {
+                z -= 0.185;
+            }
+            const d = x*sa + y*ca;
+            return [w/2+scale*(x*ca-y*sa),h/2-scale*(d*st+z*ct),d*ct-z*st];
+        }
+        ctx.clearRect(0,0,w,h);
+        if (!impact) {
+            ctx.strokeStyle = '#accbee27';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            for (let i=-5;i<=5;i++) {
+                for (let j=0;j<2;j++) {
+                    const a = j ? project(-0.5,i/10,0) : project(i/10,-0.5,0);
+                    const b = j ? project(0.5,i/10,0) : project(i/10,0.5,0);
+                    ctx.moveTo(a[0],a[1]);
+                    ctx.lineTo(b[0],b[1]);
+                }
+            }
+            ctx.stroke();
+        }
+        const xyz = r.frames[index];
+        const points = [];
+        for (let k=0;k<xyz.length;k+=3) {
+            const p = project(xyz[k]/1e4,xyz[k+1]/1e4,xyz[k+2]/1e4);
+            points.push([...p,k/3]);
+        }
+        points.sort((a,b) => b[2]-a[2]);
+        for (const [x,y,,i] of points) {
+            const striker = impact && i===0;
+            const radius = scale*(striker ? r.striker : r.radius);
+            let color = hues[id];
+            if (striker) {
+                color = '#d7e8f4';
+            } else if (impact) {
+                const damage = r.damage[index][i];
+                if (damage>65) {
+                    color = '#ff714d';
+                } else if (damage>20) {
+                    color = '#ffcc78';
+                }
+            }
+            ctx.drawImage(sprite(color),x-radius,y-radius,2*radius,2*radius);
+        }
+        const [a,b,c] = r.stats[index];
+        if (impact) {
+            readout.textContent = a+' broken bonds · '+b+' pieces · '+c.toFixed(3)+' J dissipated';
+        } else {
+            readout.textContent = 'Top '+Math.round(a*1000)+' mm · Width '+Math.round(b*1000)+' mm · '+(c/10).toFixed(1)+'% yielded';
+        }
+    }
+
+    function draw() {
+        for (const view of views) {
+            drawPanel(view);
+        }
+        scrub.value = index;
+        get('output').textContent = (1000*views[0].r.times[index]).toFixed(1)+' ms';
+    }
+
+    function reset() {
+        yaw = selected===5 ? -0.81 : -0.49;
+        tilt = selected===5 ? 0.24 : 0.26;
+        draw();
+    }
+
+    function pause() {
+        running = false;
+        play.textContent = index>=Number(scrub.max) ? 'Replay' : 'Play';
+    }
+
+    function select(choice) {
+        selected = choice;
+        const impact = choice===5;
+        const ids = choice ? [choice-1] : [0,1,2,3];
+        panels.replaceChildren();
+        panels.className = choice ? 'solo' : '';
+        views = [];
+        for (const id of ids) {
+            const r = records[id];
+            const panel = document.createElement('section');
+            const canvas = document.createElement('canvas');
+            canvas.width = choice ? 1760 : 990;
+            canvas.height = choice ? 900 : 490;
+            canvas.setAttribute('aria-label',r.name+' simulation');
+            panel.innerHTML = '<div class="legend"><strong></strong><small></small></div><div class="readout"></div>';
+            panel.querySelector('strong').textContent = r.name;
+            panel.querySelector('strong').style.color = hues[id];
+            panel.querySelector('small').textContent = ['Compaction','Drucker–Prager','von Mises','Neo-Hookean','13 m/s · Free tile'][id];
+            panel.insertBefore(canvas,panel.querySelector('.readout'));
+            panels.append(panel);
+            views.push({r,canvas,id,readout:panel.querySelector('.readout')});
+            canvas.onpointerdown = e => {
+                canvas.setPointerCapture(e.pointerId);
+                drag = [e.clientX,e.clientY,yaw,tilt];
+            };
+            canvas.onpointermove = e => {
+                if (drag) {
+                    yaw = drag[2]+(e.clientX-drag[0])*0.01;
+                    tilt = Math.max(-1.4,Math.min(1.4,drag[3]+(e.clientY-drag[1])*0.01));
+                    draw();
+                }
+            };
+            canvas.onlostpointercapture = () => {
+                drag = null;
+            };
+        }
+        get('#method').textContent = impact ? 'Cohesive fracture · CPU' : 'MLS-MPM · CPU';
+        get('#note').textContent = impact ? 'Mean bond damage · Blue ≤20% · Amber ≤65% · Red >65%' : '1,000 points per block · 100 mm display grid · Yield measured since release';
+        get('nav').querySelectorAll('button').forEach((button,i) => {
+            button.setAttribute('aria-pressed',String(i===choice));
+        });
+        index = views[0].r.frames.length-1;
+        scrub.max = index;
+        pause();
+        reset();
+    }
+
+    names.forEach((name,i) => {
+        const button = document.createElement('button');
+        button.textContent = name;
+        button.onclick = () => {
+            select(i);
+        };
+        get('nav').append(button);
+    });
+    play.onclick = () => {
+        if (running) {
+            pause();
+            return;
+        }
+        if (index>=Number(scrub.max)) {
+            index = 0;
+        }
+        baseTime = performance.now()-index*4200/Number(scrub.max);
+        running = true;
+        play.textContent = 'Pause';
+        draw();
+    };
+    scrub.oninput = () => {
+        index = Number(scrub.value);
+        pause();
+        draw();
+    };
+    get('#reset').onclick = reset;
+    function animate(now) {
+        if (running) {
+            const limit = Number(scrub.max);
+            const next = Math.max(0,Math.min(limit,Math.floor((now-baseTime)*limit/4200)));
+            if (next!==index) {
+                index = next;
+                draw();
+            }
+            if (index>=limit) {
+                pause();
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+    select(location.hash==='#impact' ? 5 : 0);
+    requestAnimationFrame(animate);
+</script>
+</html>
