@@ -1,6 +1,8 @@
 # Prism
 
-Prism provides a native engineering viewer, a WebGPU browser front end and an optional offline ray tracer. See [Prism RT architecture](../../docs/Prism-RT-Architecture.md) for light transport and [material models](docs/rt-materials.md) for optical overrides.
+Prism provides a native engineering viewer, a WebGPU browser front end and an optional offline ray tracer. See [Prism architecture](../../docs/Prism-Architecture.md) for the viewport, [Prism RT architecture](../../docs/Prism-RT-Architecture.md) for light transport and [material models](docs/rt-materials.md) for optical overrides.
+
+[Showcase](../../showcase/README.md) · [First program](../../docs/Getting-Started.md) · [Python and WebGPU tutorial](../../docs/Bindings.md)
 
 ## Native viewer
 
@@ -12,7 +14,7 @@ cargo run --release --locked -p athena-prism --bin prism -- --scene section
 cargo run --release --locked -p athena-prism --bin prism -- --scene coupling --size 640x480 --capture target/coupling.png
 ~~~
 
-The [catalog](src/samples/catalog.rs) contains built-in scenes. The viewer accepts a compatible binary Gmsh mesh through `--mesh`. Use `--inspect` for the viewport pass inspector.
+The [catalog](src/samples/catalog.rs) contains built-in scenes. The viewer accepts a compatible binary Gmsh mesh through `--mesh`. Use `--inspect target/inspection` to export a frame graph and attachment previews.
 
 ## Prism RT
 

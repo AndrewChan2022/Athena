@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="532" viewBox="0 0 1120 532" role="img" aria-labelledby="title desc">
+    <title id="title">Athena · from simulation to pixels</title>
+    <desc id="desc">Cinema or a Rust client drives Impulse and Athena. Athena builds a scene for Prism. Prism can render a viewport or a film. WebGPU and Python also use the viewport directly.</desc>
+    <defs>
+        <linearGradient id="sky" x2="1" y2="1">
+            <stop stop-color="#101f2c"/>
+            <stop offset="1" stop-color="#0c141e"/>
+        </linearGradient>
+        <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1" fill="#89acc7" opacity=".16"/>
+        </pattern>
+        <marker id="arrow" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path fill="#87a8ba" d="M0 0L8 4L0 8L2 4Z"/>
+        </marker>
+        <style>
+            text { font-family: 'Segoe UI', Arial, sans-serif; fill: #ecf4ff }
+            .title { font-weight: 600; font-size: 27px }
+            .body { font-size: 19px; fill: #c2d5e3 }
+            .label { font-size: 16px; font-weight: bold; letter-spacing: 2px }
+            .line { fill: none; stroke: #87a8ba; stroke-width: 2; marker-end: url(#arrow) }
+        </style>
+    </defs>
+    <rect width="100%" height="100%" rx="18" fill="url(#sky)"/>
+    <rect width="100%" height="100%" rx="18" fill="url(#dots)"/>
+    <text x="40" y="48" class="label" style="fill:#83e3c6">ATHENA  /  FRAME WORKFLOW</text>
+    <text x="1080" y="48" text-anchor="end" class="body">Cinema   ·   Engineering tools   ·   Your Rust app</text>
+    <path d="M40 75H1080" stroke="#325064"/>
+    <path class="line" d="M330 201H408"/>
+    <path class="line" d="M710 201H788"/>
+    <path class="line" d="M935 299V346H823V389"/>
+    <path class="line" d="M935 346H296V389"/>
+    <g transform="translate(40 103)">
+        <rect width="290" height="196" fill="#142d33" stroke="#38736c" rx="14"/>
+        <g fill="none" stroke="#79e7c0" stroke-width="2.5">
+            <circle cx="36" cy="51" r="7"/><circle cx="69" cy="24" r="5"/><circle cx="87" cy="58" r="9"/>
+            <path d="M41 46L65 27M71 29L83 50M78 57L43 52"/>
+        </g>
+        <text class="label" x="262" y="42" text-anchor="end" style="fill:#79e7c0">01   SOLVE</text>
+        <text class="title" x="24" y="102">Impulse</text>
+        <text class="body" x="24" y="139">Rigid bodies · fields</text>
+        <text class="body" x="24" y="166">Particles · CPU and GPU</text>
+    </g>
+    <g transform="translate(415 103)">
+        <rect width="295" height="196" fill="#1a2942" stroke="#48648d" rx="14"/>
+        <path d="M24 34L55 19L86 34L55 49Z M24 44L55 59L86 44 M24 54L55 69L86 54" fill="none" stroke="#90b8ff" stroke-width="2.5"/>
+        <text class="label" x="270" y="42" text-anchor="end" style="fill:#90b8ff">02   BUILD</text>
+        <text class="title" x="24" y="102">Athena</text>
+        <text class="body" x="24" y="139">Motion · surface meshes</text>
+        <text class="body" x="24" y="166">Camera · lights · scene</text>
+    </g>
+    <g transform="translate(795 103)">
+        <rect width="285" height="196" fill="#332c29" stroke="#896146" rx="14"/>
+        <path d="M25 64L52 18L79 64Z M13 47L43 38L65 39L99 29 M65 39L100 46 M65 39L99 61" fill="none" stroke="#ffc38b" stroke-width="2.5"/>
+        <text class="label" x="260" y="42" text-anchor="end" style="fill:#ffc38b">03   DRAW</text>
+        <text class="title" x="24" y="102">Prism</text>
+        <text class="body" x="24" y="139">Meshes · instances</text>
+        <text class="body" x="24" y="166">Materials · view</text>
+    </g>
+    <g text-anchor="middle">
+        <rect x="40" y="395" width="500" height="104" rx="12" fill="#172736" stroke="#38556d"/>
+        <text x="290" y="436" class="title">Interactive viewport</text>
+        <text x="290" y="470" class="body">Desktop   /   WASM + WebGPU   /   Python</text>
+        <rect x="580" y="395" width="500" height="104" rx="12" fill="#172736" stroke="#38556d"/>
+        <text x="830" y="436" class="title">Prism RT</text>
+        <text x="830" y="470" class="body">Vulkan ray queries   /   PNG   /   OpenEXR</text>
+    </g>
+</svg>

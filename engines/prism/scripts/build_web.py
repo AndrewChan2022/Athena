@@ -35,8 +35,9 @@ def publish_site(binary):
         ],
         check=True,
     )
-    for filename in ("index.html", "app.js", "studio.css"):
+    for filename in ("index.html", "app.js", "studio.css", "recipes.js", "starter.html"):
         shutil.copyfile(PRISM / "web" / filename, site / filename)
+    shutil.copyfile(ROOT / "LICENSE", site / "LICENSE.txt")
     gallery = PRISM / "showcase" / "images"
     shutil.copyfile(gallery / "catalog.js", site / "catalog.js")
     for image in gallery.glob("*.png"):

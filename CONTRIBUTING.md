@@ -2,6 +2,8 @@
 
 Start from the smallest component that demonstrates the problem. Include the command, expected result and actual result in a bug report. For device issues, add the operating system, adapter, driver and graphics backend. Avoid attaching private geometry or caches.
 
+Read the [MITNC-1.0 terms](LICENSE) before contributing or redistributing examples. Keep third-party attribution and usage terms with any contributed data.
+
 ## Development
 
 Run from the repository root. The workspace uses Rust 2024. Use a recent stable toolchain and keep the shared lockfile in version control.

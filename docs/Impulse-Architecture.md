@@ -14,19 +14,7 @@ Impulse is a headless multiphysics engine. It advances rigid bodies, particles, 
 
 The central design decision is **who owns the state and advances its clock**. A rigid-body scene can call `World::step` directly. A coupled water and cloth experiment gives the scheduler access to both solvers so that it can reject a whole tick. A film shot can drive a GPU solver at hundreds of steps per second and publish samples at camera times. These applications share physical models and data structures while retaining control of their own error and sampling policies.
 
-```mermaid
-flowchart TB
-    App["Experiment, CAE client or Cinema"] -->|parameters and time| Host["CPU solvers and coupled schedules"]
-    App -->|device, buffers and dispatches| Device["GPU solvers and compute primitives"]
-    Host --> Core["Geometry, spatial search and sparse algebra"]
-    Host -->|accepted state| Export["Snapshots, fields, meshes and diagnostics"]
-    Device -->|selected readback| Export
-    Device -->|shared device| Resident["Resident fields and instance buffers"]
-    Export --> Analysis["Regression tests, CSV, OBJ and replays"]
-    Export --> Adapter["Athena scene and rendering adapters"]
-    Resident --> Adapter
-    Adapter --> Prism["Prism visualization and offline rendering"]
-```
+![Impulse execution paths](images/simulation.svg)
 
 The arrows show runtime data flow. The [`athena-impulse` package](../engines/impulse/Cargo.toml) builds without a GPU or a renderer. The optional [`impulse-fields` package](../engines/impulse/compute/gpu/Cargo.toml) depends on the CPU package and wgpu. The application supplies the graphics device when compute and rendering share resources. Athena and Cinema depend on Prism for visualization. Impulse can run independently of both.
 

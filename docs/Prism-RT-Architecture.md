@@ -29,26 +29,7 @@ The offline integrator traces primary and secondary rays through scene geometry.
 
 ### Ownership and data flow
 
-```mermaid
-flowchart TD
-    CAD["CAD, CAE and scene tools"] --> S["Prism Scene and View"]
-    I["Impulse solver state or cached motion"] --> D["Athena scene and animation tools"]
-    D --> C["Cinema shot evaluation"]
-    C --> S
-    C --> X["Lighting, lens, meshes and volumes"]
-    S --> R["Raster frame graph"]
-    R --> V["Interactive viewport"]
-    S --> A["Object geometry and instances"]
-    X --> A
-    A --> Q["BLAS and TLAS"]
-    Q --> P["RT diagnostic passes"]
-    Q --> T["PathTracer"]
-    X --> T
-    T --> F["Linear accumulation and optional Film"]
-    F --> D["Reconstruction and EXR output"]
-    D --> E["Exposure pairing, grade and encode"]
-    E --> M["Verified chapters and movie"]
-```
+![Prism light transport](images/transport.svg)
 
 | Responsibility | Implementation | Boundary |
 |---|---|---|

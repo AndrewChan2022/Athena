@@ -14,18 +14,7 @@ Athena (雅典娜) is a procedural digital content creation (DCC) framework. It 
 
 The **application** chooses the time to evaluate. **Impulse** advances physical state. **Athena** preserves the identity of objects and surfaces as it converts that state into a representation **Prism** can render. This division matters when a camera asks for several views of the same simulation tick. Rendering one extra sample must leave the next physical state unchanged.
 
-```mermaid
-flowchart TD
-    C["Cinema · Morning and Aurum"] --> A["Athena · athena"]
-    E["Engineering examples and sandbox"] --> A
-    C --> I["Impulse · athena-impulse"]
-    C --> P["Prism · athena-prism"]
-    A --> I
-    A --> G["Impulse GPU · impulse-fields"]
-    G --> I
-    A --> P
-    P --> R["Prism RT · optional feature"]
-```
+![Athena dependencies](images/workspace.svg)
 
 Arrows show which code uses which dependency. The [Athena manifest](../frameworks/athena/Cargo.toml) names the package `athena`. Rust imports it as `athena`. The crate lives in `frameworks/athena`. [Cinema](../apps/cinema/Cargo.toml) enables the Athena `rt` feature for its ray-traced work and can configure Impulse and Prism directly. The engines have no dependency on a film project.
 
@@ -180,20 +169,7 @@ For a grid of width $W$ and height $H$, the mesh contains $2WH$ points and $4(WH
 
 A splash has two kinds of continuity. Wood grain should follow material as the sheet stretches. The surface must also be free to separate when the liquid neck empties. Athena tracks local surface neighborhoods to stabilize the material, then evaluates a time-varying scalar field to determine the visible boundary.
 
-```mermaid
-flowchart TD
-    A["Impulse particles and velocities"] --> B["Project density, motion and material displacement"]
-    B --> C["Filter and constrain the contour"]
-    C --> D["Fit and relax surface-net vertices"]
-    H["Last committed graph"] --> E["Nominate and reconcile matches"]
-    D --> E
-    E -->|"Accepted checkpoint only"| H
-    C --> F["Capture two adjacent field keys"]
-    E --> F
-    F --> G["Evaluate field at shutter time"]
-    G --> M["March tetrahedra and emit corners"]
-    M --> P["Prism resident mesh"]
-```
+![Liquid surface reconstruction](images/reconstruction.svg)
 
 The [reconstruction library](../frameworks/athena/geometry/reconstruction/mod.rs) supplies WGSL source, storage allocation, tracking and interpolation. The [Morning controller](../apps/cinema/projects/morning/reconstruct.rs) allocates the grid, advances [its liquid model](../apps/cinema/projects/morning/liquid.rs), schedules passes, selects optional recovery modes and adds ballistic drops. The current kernels include wood-specific coordinates and a stationary tabletop transition. A new material or differently oriented substrate needs an appropriate mapping.
 

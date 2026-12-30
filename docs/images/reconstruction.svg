@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="556" viewBox="0 0 1120 556" role="img" aria-labelledby="title desc">
+    <title id="title">Liquid surface reconstruction</title>
+    <desc id="desc">Impulse particles · Project fields · Filter contour · Committed graph · Reconcile matches · Fit surface nets · Field pair · Shutter evaluation · March tetrahedra · Prism</desc>
+    <defs>
+        <linearGradient id="sky" x2="1" y2="1">
+            <stop stop-color="#101f2c"/>
+            <stop offset="1" stop-color="#0c141e"/>
+        </linearGradient>
+        <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1" fill="#89acc7" opacity=".16"/>
+        </pattern>
+        <marker id="arrow" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path fill="#87a8ba" d="M0 0L8 4L0 8L2 4Z"/>
+        </marker>
+        <style>
+            text { font-family: 'Segoe UI', Arial, sans-serif; fill: #ecf4ff }
+            .title { font-weight: 600; font-size: 27px }
+            .body { font-size: 19px; fill: #c2d5e3 }
+            .label { font-size: 16px; font-weight: bold; letter-spacing: 2px }
+            .line { fill: none; stroke: #87a8ba; stroke-width: 2; marker-end: url(#arrow) }
+        </style>
+    </defs>
+    <rect width="100%" height="100%" rx="18" fill="url(#sky)"/>
+    <rect width="100%" height="100%" rx="18" fill="url(#dots)"/>
+    <text class="label" style="fill:#83e3c6" x="30" y="36">LIQUID SURFACE RECONSTRUCTION</text>
+    <path class="line" d="M330 104H405"/>
+    <path class="line" d="M710 104H785"/>
+    <path class="line" d="M940 147V182"/>
+    <path class="line" d="M790 230H715"/>
+    <path class="line" d="M330 214H405"/>
+    <path class="line" d="M410 246H335"/>
+    <path class="line" d="M560 273V294H180V308"/>
+    <path class="line" d="M1090 104H1106V283H215V308"/>
+    <path class="line" d="M330 356H405"/>
+    <path class="line" d="M710 356H785"/>
+    <path class="line" d="M940 399V434"/>
+    <g transform="translate(30 61)" text-anchor="middle">
+        <rect width="300" height="86" rx="12" fill="#162736" stroke="#466077"/>
+        <text x="150" y="35" font-size="23" font-weight="600" style="fill:#80e3c4">Impulse particles</text>
+        <text class="body" x="150" y="65">Position · velocity</text>
+    </g>
+    <g transform="translate(410 61)" text-anchor="middle">
+        <rect width="300" height="86" rx="12" fill="#162736" stroke="#466077"/>
+        <text x="150" y="35" font-size="23" font-weight="600" style="fill:#a3c6ff">Project fields</text>
+        <text class="body" x="150" y="65">Density · rest offsets</text>
+    </g>
+    <g transform="translate(790 61)" text-anchor="middle">
+        <rect width="300" height="86" rx="12" fill="#162736" stroke="#466077"/>
+        <text x="150" y="35" font-size="23" font-weight="600" style="fill:#ffc38b">Filter contour</text>
+        <text class="body" x="150" y="65">Constrain the sheet</text>
+    </g>
+    <g transform="translate(30 187)" text-anchor="middle">
+        <rect width="300" height="86" rx="12" fill="#162736" stroke="#466077"/>
+        <text x="150" y="35" font-size="23" font-weight="600" style="fill:#80e3c4">Committed graph</text>
+        <text class="body" x="150" y="65">Accepted steps only</text>
+    </g>
+    <g transform="translate(410 187)" text-anchor="middle">
+        <rect width="300" height="86" rx="12" fill="#162736" stroke="#466077"/>
+        <text x="150" y="35" font-size="23" font-weight="600" style="fill:#a3c6ff">Reconcile matches</text>
+        <text class="body" x="150" y="65">Track correspondence</text>
+    </g>
+    <g transform="translate(790 187)" text-anchor="middle">
+        <rect width="300" height="86" rx="12" fill="#162736" stroke="#466077"/>
+        <text x="150" y="35" font-size="23" font-weight="600" style="fill:#ffc38b">Fit surface nets</text>
+        <text class="body" x="150" y="65">Relax vertices</text>
+    </g>
+    <g transform="translate(30 313)" text-anchor="middle">
+        <rect width="300" height="86" rx="12" fill="#162736" stroke="#466077"/>
+        <text x="150" y="35" font-size="23" font-weight="600" style="fill:#80e3c4">Field pair</text>
+        <text class="body" x="150" y="65">Two adjacent keys</text>
+    </g>
+    <g transform="translate(410 313)" text-anchor="middle">
+        <rect width="300" height="86" rx="12" fill="#162736" stroke="#466077"/>
+        <text x="150" y="35" font-size="23" font-weight="600" style="fill:#a3c6ff">Shutter evaluation</text>
+        <text class="body" x="150" y="65">Interpolate fields</text>
+    </g>
+    <g transform="translate(790 313)" text-anchor="middle">
+        <rect width="300" height="86" rx="12" fill="#162736" stroke="#466077"/>
+        <text x="150" y="35" font-size="23" font-weight="600" style="fill:#ffc38b">March tetrahedra</text>
+        <text class="body" x="150" y="65">Emit mesh corners</text>
+    </g>
+    <g transform="translate(790 439)" text-anchor="middle">
+        <rect width="300" height="86" rx="12" fill="#162736" stroke="#466077"/>
+        <text x="150" y="35" font-size="23" font-weight="600" style="fill:#ffc38b">Prism</text>
+        <text class="body" x="150" y="65">Resident mesh</text>
+    </g>
+</svg>

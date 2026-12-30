@@ -8,6 +8,7 @@ __pycache__/
 .env.*
 node_modules/
 *.log
+/engines/prism/python/prism/*.pdb
 *.exr
 *.mp4
 .DS_Store

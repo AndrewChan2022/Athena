@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prism · First frame</title>
+    <link rel="icon" href="data:,">
+</head>
+<body>
+    <canvas width="960" height="600" style="max-width: 100%" aria-label="Prism scene"></canvas>
+    <p role="status">Starting WebGPU…</p>
+    <script type="module">
+        import init, { start } from "./pkg/prism.js";
+
+        const canvas = document.querySelector("canvas");
+        const status = document.querySelector("p");
+        try {
+            await init();
+            const player = await start(canvas);
+            player.load("coupling");
+            player.render(canvas.width, canvas.height, player.time(), 0, false);
+            status.textContent = "Rendered with Prism";
+        } catch (error) {
+            status.textContent = "WebGPU requires a compatible browser and HTTPS or localhost. " + error;
+        }
+    </script>
+</body>
+</html>

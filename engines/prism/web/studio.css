@@ -66,3 +66,58 @@ summary { cursor: pointer; font-weight: 600; }
     article { padding: 4px 12px 20px; }
     #stage { height: 42vh; }
 }
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+#recipe {
+    padding: 24px;
+    background: #16232d;
+    width: min(700px, 94vw);
+    border: 1px solid #465c6b;
+    border-radius: 12px;
+}
+#recipe::backdrop {
+    background: #020c16b8;
+}
+#recipe a, #copy-result {
+    color: var(--mint);
+}
+#recipe h2 {
+    margin-bottom: 0;
+}
+#recipe a:first-of-type {
+    margin-left: auto;
+}
+#language {
+    width: auto;
+    max-width: 100%;
+}
+#recipe label {
+    flex-wrap: wrap;
+}
+#snippet {
+    background: #0a131a;
+    color: #e5f4fb;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font: 14px/1.6 Consolas, monospace;
+    width: 100%;
+    height: min(36vh, 380px);
+    padding: 14px;
+    resize: vertical;
+    margin-bottom: 10px;
+}
+#copy, #borrow {
+    background: var(--mint);
+    color: #102629;
+    font-weight: 600;
+}
+@media (max-width: 700px) {
+    .heading {
+        flex-wrap: wrap;
+    }
+}

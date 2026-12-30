@@ -1,3 +1,5 @@
+import { selectRecipe } from "./recipes.js";
+
 const get = (id) => {
     return document.getElementById(id);
 };
@@ -85,6 +87,7 @@ function selectScene() {
     }) ?? catalog[0];
     const [id, category, title, note] = item;
     active = id;
+    selectRecipe(id, title);
     document.title = title + " · Prism";
     get("category").textContent = category;
     get("title").textContent = title;

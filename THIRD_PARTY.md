@@ -7,7 +7,7 @@
 - [CIE 1931 colour-matching functions, 2 degree observer](https://doi.org/10.25039/CIE.DS.xvudnb9b)
 - [CIE standard illuminant D65](https://doi.org/10.25039/CIE.DS.hjfjmt59)
 
-The table retains its [Creative Commons Attribution-ShareAlike 4.0 International license](https://creativecommons.org/licenses/by-sa/4.0/). The repository’s MIT license covers the original software. It does not replace the data license.
+The table retains its [Creative Commons Attribution-ShareAlike 4.0 International license](https://creativecommons.org/licenses/by-sa/4.0/). The repository’s [MITNC-1.0 license](LICENSE) covers the original software. It does not replace the data license.
 
 The adaptation samples 380 to 780 nm at 5 nm intervals, weights the XYZ functions by D65, converts the result to linear sRGB and normalizes each channel. The last column stores the reciprocal wavelength in inverse nanometers. Athena packages the 81 rows in a separate include file with the attribution attached.
 

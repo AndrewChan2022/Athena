@@ -1,84 +1,74 @@
 # Athena
 
-**A Rust framework for procedural 3D scenes, physics simulation and rendering.**
+**Build a scene in Rust. Simulate it with Impulse. See it in Prism or render a film with Prism RT.**
 
-Athena connects the Impulse physics engine to the Prism renderer. Use it to turn a simulation into a scene, follow moving objects across frames and render the result in a viewport or with an offline path tracer. Cinema is a working example of that pipeline.
+[**Showcase**](showcase/README.md) · [First frame](docs/Getting-Started.md) · [Python & WebGPU](docs/Bindings.md) · [Build it yourself](docs/Rebuilding-Athena.md) · [Architecture](#architecture) · [License](#license)
 
-[Quick start](#quick-start) · [Architecture](docs/Athena-Architecture.md) · [Physics](docs/Impulse-Architecture.md) · [Ray tracing](docs/Prism-RT-Architecture.md) · [Contributing](CONTRIBUTING.md)
+[![A ribbed ceramic mug, a speckled egg and a wax candle on a wooden board](docs/images/still-life.png)](showcase/README.md#still-life)
 
-![A wooden worktop breaks into a splash of wood-grained liquid in side light](docs/images/production.png)
+*Material study* · Cinema and Prism RT · 1280 × 720 · 1,280 samples per pixel. [Render this scene](showcase/README.md#still-life) or [inspect its construction](apps/cinema/projects/morning/materials).
 
-*After the drop* from *An Unlikely Morning*. A frame from Cinema’s wooden splash sequence, rendered with Prism RT. The liquid surface carries the grain as it moves.
+Athena is a procedural 3D framework for engineering visualization and animation. Use one engine on its own, or bring simulation, geometry, lighting and camera motion together in an Athena project. Cinema is the included production application. Scenes are authored in code.
 
-## Quick start
+## First frame
 
-Install a current stable Rust toolchain with Cargo and a native linker. Run these commands from the repository root.
+Install stable Rust with Cargo and a native linker. From a terminal with access to a graphics adapter, try the built-in coupling.
 
 ~~~sh
 git clone https://github.com/AndrewChan2022/Athena.git
 cd Athena
-cargo run --release --locked -p athena-impulse --example mechanism
-~~~
-
-The example swings a hinged arm through a stack of blocks. It prints a CSV trace of the simulation for 1,200 ticks and needs no graphics device.
-
-### Explore a scene
-
-With a native graphics adapter and a desktop session, run the Prism viewer.
-
-~~~sh
 cargo run --release --locked -p athena-prism --bin prism -- --scene coupling
 ~~~
 
-| Mechanical assembly | Section through a flange | Scalar field |
+Drag to orbit. Click a part to pick it. To write a PNG without opening a window, add `--size 800x600 --capture target/coupling.png`. For a CPU-only first run, use `cargo run --release --locked -p athena-impulse --example mechanism`.
+
+| [Inspect an assembly](engines/prism/src/samples/cad.rs) | [Cut through a flange](engines/prism/src/geometry/section.rs) | [Read a scalar field](engines/prism/src/samples/cae.rs) |
 |---|---|---|
-| ![An assembled mechanical coupling](engines/prism/showcase/images/coupling.png) | ![Sectioned flange with an open bore](engines/prism/showcase/images/section.png) | ![Scalar values on a discretized beam](engines/prism/showcase/images/beam.png) |
+| ![Coupling](engines/prism/showcase/images/coupling.png) | ![Section](engines/prism/showcase/images/section.png) | ![Beam](engines/prism/showcase/images/beam.png) |
+| `--scene coupling` | `--scene section` | `--scene beam` |
 
-Use `--list` to inspect available examples. Use `--mesh path/to/mesh.msh` to open a supported binary Gmsh mesh.
+**Borrow an example** from the [showcase](showcase/README.md). In the [WebGPU viewer](docs/Bindings.md#webgpu), open any of 17 scenes and select **View code** to copy a working HTML page, Python snippet or Cargo command. Each example links to its Rust source.
 
-### Render an image
+## Prism RT gallery
 
-The following example uses the optional `rt` feature and needs a Vulkan device and driver with ray-query support. It produces a PNG in the build directory.
+| [Nested glass](showcase/README.md#glass-and-caustics) | [Frosted transmission](showcase/README.md#glass-and-caustics) | [Fluted vessels](showcase/README.md#fluted-vessels) |
+|---|---|---|
+| ![Glass and an air bubble](docs/images/glass.png) | ![Rough amber glass](docs/images/frosted.png) | ![Glazed vessels with metal lids](docs/images/vessels.png) |
+| [Gear train](showcase/README.md#gears-and-bearing) | [Bearing](showcase/README.md#gears-and-bearing) | [Focused light](showcase/README.md#glass-and-caustics) |
+| ![Polished steel and brass gears](docs/images/gears.png) | ![Ball bearing and cage](docs/images/bearing.png) | ![Caustic under a sphere](docs/images/caustic.png) |
+
+To render a small glass study, use the optional `rt` feature on a **Vulkan device with ray queries**.
 
 ~~~sh
-cargo run --release --locked -p athena-prism --features rt --bin prism -- --renderer pathtrace --scene cornell --size 384x384 --spp 32 --capture target/cornell.png
+cargo run --release --locked -p athena-prism --features rt --bin prism -- --renderer pathtrace --scene glass --size 480x320 --spp 64 --bounces 12 --capture target/glass.png
 ~~~
 
-For a native GPU preview without ray queries, see [Cinema](apps/cinema/README.md). For a deforming solid rendered directly from GPU buffers, see the [live cantilever](frameworks/athena/examples/live_fem.rs).
+[![A sheet of liquid wood rises from the tabletop, carrying the grain into the splash](docs/images/production.png)](docs/Athena-Architecture.md#6-liquid-reconstruction-and-shutter-sampling)
 
-## Workspace
+*After the drop* · A frame from *An Unlikely Morning*. The liquid carries the grain as the surface stretches. [Follow the reconstruction algorithm](docs/Athena-Architecture.md#6-liquid-reconstruction-and-shutter-sampling).
 
-| Package | Role | Start here |
+## Architecture
+
+![Impulse advances the simulation. Athena builds a renderable scene. Prism draws the viewport or traces a film.](docs/images/architecture.svg)
+
+The diagram follows one frame. A CAD client can go straight to Prism. A solver can stop at a CSV trace. The Cargo workspace keeps each library and application at its own package boundary.
+
+| Component | Capabilities | Start in the source |
 |---|---|---|
-| [`athena`](frameworks/athena) | Motion caches, scene publication, geometry reconstruction, camera and compositing | [Standalone client](frameworks/athena/tests/standalone.rs) |
-| [`athena-impulse`](engines/impulse) | Rigid contact, deformable bodies, fracture, liquids, gases and heat | [Examples](engines/impulse/examples) |
-| [`impulse-fields`](engines/impulse/compute/gpu) | GPU solvers and device-resident state | [Compute tests](engines/impulse/compute/gpu/tests) |
-| [`athena-prism`](engines/prism) | Engineering visualization, mesh inspection and optional Prism RT path tracing | [Renderer guide](engines/prism/README.md) |
-| [`athena-cinema`](apps/cinema) | Morning and Aurum scene programs, render jobs and validation | [Shot guide](apps/cinema/README.md) |
+| [Impulse](docs/Impulse-Architecture.md) | Rigid contact, joints, fracture, XPBD, FEM, FLIP/APIC, SPH, MPM, gases and heat | [CPU library](engines/impulse/lib.rs) · [GPU compute](engines/impulse/compute/gpu) |
+| [Athena](docs/Athena-Architecture.md) | Event-aware motion caches, surface reconstruction, materials, lights, lenses and compositing | [Library](frameworks/athena/lib.rs) · [Standalone client](frameworks/athena/tests/standalone.rs) |
+| [Prism](docs/Prism-Architecture.md) | Scene graph, CAD lines, Hex8 fields, section caps, picking, animation and frame inspection | [Scene](engines/prism/src/scene.rs) · [GPU passes](engines/prism/src/gpu/schedule.rs) |
+| [Prism RT](docs/Prism-RT-Architecture.md) | Ray-query diagnostics, path tracing, optical media, caustics, shutter sampling and linear film output | [Acceleration](engines/prism/src/raytracing/acceleration.rs) · [Integrator](engines/prism/src/raytracing/path/integrator.wgsl) |
+| [Cinema](apps/cinema/README.md) | Shot evaluation, rendering and validation for Morning and Aurum | [Shot controller](apps/cinema/projects/morning/mod.rs) · [Production scripts](apps/cinema/production) |
 
-The framework is a Rust library. Projects assemble scenes in code. The desktop UI belongs to Prism. A general visual node editor is outside the current release.
+## Choose a starting point
 
-## Use Athena from Rust
-
-For a local checkout next to your project, add this dependency to your project’s manifest.
-
-~~~toml
-[dependencies]
-athena = { path = "../Athena/frameworks/athena" }
-~~~
-
-Add `features = ["rt"]` inside the braces for hardware ray tracing. A simulation-only client can depend directly on `athena-impulse` at `../Athena/engines/impulse`.
-
-## Tests
-
-~~~sh
-cargo test --locked --release -p athena-impulse
-cargo test --locked --release -p athena --test standalone
-cargo test --locked --release --workspace --all-targets --features rt
-~~~
-
-The last command builds the RT code and runs the default test selection. [Contributing](CONTRIBUTING.md) covers opt-in device tests and Cinema validation.
+- **Rust** · [Write a renderer client](docs/Getting-Started.md#use-prism-from-rust), [run a CPU simulation](engines/impulse/examples/mechanism.rs) or [draw a GPU-resident beam](frameworks/athena/examples/live_fem.rs).
+- **Python** · [Build the native extension](docs/Bindings.md#python) and [read pixels and graph attachments as NumPy arrays](engines/prism/examples/first_frame.py).
+- **Browser** · [Build the WASM package](docs/Bindings.md#webgpu) and [copy a single HTML page](engines/prism/web/starter.html). Both bindings expose the Prism viewport. Prism RT runs natively.
+- **Implementers** · [Rebuild the pipeline in stages](docs/Rebuilding-Athena.md), from a face table and a contact impulse to a path integral and an EXR.
+- **Contributors** · [Build, test and validate](CONTRIBUTING.md).
 
 ## License
 
-Athena’s original software is released under the [MIT License](LICENSE). The CIE-derived spectral data has a [separate attribution and license](THIRD_PARTY.md).
+Athena is source-available under [MITNC-1.0](LICENSE) (`LicenseRef-MITNC-1.0`). The license includes an exclusion for Anthropic and its affiliates and conditions on redistribution. Read the terms before reusing code or examples. The [CIE spectral data and third-party components](THIRD_PARTY.md) retain their own licenses.
