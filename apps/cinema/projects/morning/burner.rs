@@ -22,7 +22,7 @@ pub(super) struct Candle {
 
 enum Simulation {
     Burner(Box<Combustion>),
-    Wax(Box<Coupled>, Pool),
+    Wax(Box<Coupled>, Option<Pool>),
 }
 
 const COUPLED_STEPS: u32 = 2 * STEPS;
@@ -123,7 +123,14 @@ impl Candle {
 
     pub(super) fn coupled(gpu: &Headless, stage: &mut Stage) -> Result<Self> {
         let pool = Pool::new(&gpu.device, stage);
-        Self::build(gpu, Simulation::Wax(coupled_gas(&gpu.device), pool))
+        Self::build(gpu, Simulation::Wax(coupled_gas(&gpu.device), Some(pool)))
+    }
+
+    pub(super) fn tea_light(gpu: &Headless) -> Result<Self> {
+        let gas = super::tealight::gas(&gpu.device, coupled_domain());
+        let mut candle = Self::build(gpu, Simulation::Wax(gas, None))?;
+        super::tealight::calibrate(&mut candle.flame)?;
+        Ok(candle)
     }
 
     fn build(gpu: &Headless, gas: Simulation) -> Result<Self> {
@@ -150,7 +157,8 @@ impl Candle {
         seconds: f32,
     ) -> Result<(ResidentVolume, Vec<ResidentMesh>)> {
         let (hz, warmup) = match self.gas {
-            Simulation::Wax(..) => (COUPLED_STEPS as f32, 24.),
+            Simulation::Wax(_, None) => (COUPLED_STEPS as f32, 144.),
+            Simulation::Wax(_, Some(_)) => (COUPLED_STEPS as f32, 24.),
             Simulation::Burner(_) => (STEPS as f32, 80.),
         };
         let time = seconds.max(0.) * hz + warmup;
@@ -161,8 +169,12 @@ impl Candle {
                 Simulation::Burner(gas) => {
                     **gas = Combustion::new(device, domain());
                 }
-                Simulation::Wax(candle, _) => {
-                    *candle = coupled_gas(device);
+                Simulation::Wax(candle, pool) => {
+                    *candle = if pool.is_none() {
+                        super::tealight::gas(device, coupled_domain())
+                    } else {
+                        coupled_gas(device)
+                    };
                 }
             }
             self.tick = 0;
@@ -184,8 +196,11 @@ impl Candle {
                 Simulation::Burner(gas) => {
                     gas.step(device, &gpu.queue, source(t));
                 }
-                Simulation::Wax(candle, _) => {
-                    let (air, jet) = coupled_wind(t);
+                Simulation::Wax(candle, pool) => {
+                    let (mut air, mut jet) = coupled_wind(t);
+                    if pool.is_none() {
+                        (air, jet) = super::tealight::draught(t, air, jet);
+                    }
                     candle.step_with_jet(device, &gpu.queue, air, Some(jet));
                 }
             }
@@ -206,7 +221,8 @@ impl Candle {
         )?;
         let mesh = match &self.gas {
             Simulation::Burner(_) => Vec::new(),
-            Simulation::Wax(candle, pool) => pool.encode(device, &mut encoder, candle, time.fract()),
+            Simulation::Wax(_, None) => Vec::new(),
+            Simulation::Wax(candle, Some(pool)) => pool.encode(device, &mut encoder, candle, time.fract()),
         };
         gpu.queue.submit([encoder.finish()]);
         Ok((result, mesh))
@@ -426,6 +442,42 @@ mod tests {
         drop(sample(38.71875)?);
         let replay = sample(48.0625)?;
         assert!(residual == replay, "smoke changed with shutter history");
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires Vulkan ray queries"]
+    fn tealight_extinction_and_replay() -> Result<()> {
+        let gpu = pollster::block_on(Headless::open_rt())?;
+        let mut candle = Candle::tea_light(&gpu)?;
+        let mut sample = |frame: f32| -> Result<Vec<[f32; 4]>> {
+            let (volume, meshes) = candle.sample(&gpu, frame / 24.)?;
+            assert!(meshes.is_empty());
+            assert_eq!(volume.size, [128; 3]);
+            let n = volume.size.iter().product::<u32>() as usize;
+            Ok(download(&gpu.device, &gpu.queue, &volume.buffer, n))
+        };
+        let lit = sample(0.)?;
+        let mut peak = 0.0_f32;
+        for cell in &lit {
+            peak = peak.max(cell[0]);
+        }
+        assert!(peak > 1.);
+        drop(lit);
+        let ash = sample(92.125)?;
+        let mut smoke = 0.0;
+        for (i, cell) in ash.iter().enumerate() {
+            assert_eq!(&cell[..3], &[0.; 3]);
+            assert!(cell[3].is_finite() && cell[3] >= 0.);
+            // The wick is near column 110. The plume must travel left.
+            if i % 128 < 80 {
+                smoke += cell[3];
+            }
+        }
+        assert!(smoke > 0.);
+        drop(sample(66.25)?);
+        let replay = sample(92.125)?;
+        assert!(ash == replay, "tea light changed after seeking");
         Ok(())
     }
 

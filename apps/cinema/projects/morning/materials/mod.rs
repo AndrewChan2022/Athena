@@ -31,6 +31,7 @@ pub(super) fn primitive(paint: Vec4, shot: u32) -> Option<Finish> {
 impl Production {
     fn finish(&self, id: NodeId, name: &str) -> Option<Finish> {
         match self {
+            Self::TeaLight(_) => None,
             Self::Materials(board) => board.finishes.get(&id).copied(),
             Self::Liquid(_) => match name {
                 "stoneware" | "handle" => Some(Finish::Ceramic),

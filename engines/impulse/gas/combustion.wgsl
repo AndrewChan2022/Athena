@@ -17,6 +17,7 @@ struct Inputs {
     fuel: f32,
     forcing: vec4f,
     jet: vec4f,
+    kinetics: vec4f,
 }
 
 @group(0) @binding(0) var<uniform> model: Inputs;
@@ -95,7 +96,19 @@ fn burn_vapor(i: u32, s: vec4f, emitter: f32, h: f32, escaped: vec2f) -> vec4f {
     let exposure = smoothstep(0., 5. * model.radius, height);
     let exposed = draft * (1. - pilot) * (0.22 + 0.78 * exposure);
     let tip_loss = draft * exposure * exposure;
-    let extent = 1. - exp(-h * model.forcing.x * ignition * oxygen * (1. - 0.68 * exposed));
+    // Closure for a small wick whose thin flame front is under-resolved.
+    // Dilution by the surrounding air reduces the flammable fraction as
+    // the jet spreads. Unburned fuel stays in the transported mass budget.
+    var flammable = 1.;
+    if model.kinetics.z > 0. {
+        // Crossflow entrains air along the shear layer before it cools
+        // the wick. Shorten the diffusion zone continuously with strain.
+        let stretch = length(model.wind.xy) / model.radius;
+        let length_scale = mix(1., 0.19, smoothstep(1.0, 5.2, stretch));
+        let rise = max(0., height) / (model.kinetics.z * length_scale);
+        flammable = 1. - smoothstep(0.54, 1., rise);
+    }
+    let extent = 1. - exp(-h * model.forcing.x * ignition * oxygen * flammable * (1. - 0.68 * exposed));
     let burned = min(oxygen, fuel * extent);
     // The thin blue reaction sheet is sensitive to stretch. Estimate
     // its emissive fraction from crossflow strain across the burner.
@@ -123,9 +136,9 @@ fn burn_vapor(i: u32, s: vec4f, emitter: f32, h: f32, escaped: vec2f) -> vec4f {
     // particles enter the smoke field without adding reaction heat.
     let core = emitter * emitter * emitter * emitter;
     let vent = core * core * core * core;
-    let soot = s.x + burned * (0.006 + 0.14 * rich * rich)
+    let soot = s.x + model.kinetics.y * burned * (0.006 + 0.14 * rich * rich)
         + vent * h * condensed.transfer.w;
-    let oxidized = min(max(0., oxygen - burned), soot * (1. - exp(-h * 26. * heat * oxygen)));
+    let oxidized = min(max(0., oxygen - burned), soot * (1. - exp(-h * model.kinetics.x * heat * oxygen)));
     let depleted = (s.w + burned + oxidized) * exp(-h * 5.);
     return vec4f((soot - oxidized) * exp(-h * 0.42), heat, fuel - burned, depleted);
 }

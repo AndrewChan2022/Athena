@@ -87,6 +87,10 @@ pub struct Wick {
 pub struct Candle {
     gas: Combustion,
     center: [f32; 3],
+    pub(super) mixing_length: f32,
+    reaction_rate: f32,
+    pub(super) oxidation: f32,
+    pub(super) soot_yield: f32,
     material: Material,
     control: Buffer,
     state: Buffer,
@@ -170,6 +174,10 @@ impl Candle {
         Self {
             gas: Combustion::new(device, domain),
             center,
+            mixing_length: 0.,
+            reaction_rate: 31.,
+            oxidation: 26.,
+            soot_yield: 1.,
             material,
             control: storage(device, 32),
             state: upload(device, &[state]),
@@ -230,6 +238,29 @@ impl Candle {
         (&self.prior, &self.layer)
     }
 
+    /// Effective mixing length of a diffusion flame above the wick.
+    /// A zero length disables the subgrid dilution model.
+    pub fn set_mixing_length(&mut self, length: f32) {
+        assert!(length.is_finite() && length >= 0.);
+        self.mixing_length = length;
+    }
+
+    /// First-order consumption rate of vapor in ambient oxygen, in 1/s.
+    pub fn set_reaction_rate(&mut self, rate: f32) {
+        assert!(rate.is_finite() && rate > 0.);
+        self.reaction_rate = rate;
+    }
+
+    /// Rate of soot oxidation per second at unit heat and oxygen.
+    /// Yield scales newly formed combustion soot independently of cold
+    /// wax aerosol vented by an extinguished wick.
+    pub fn set_soot_kinetics(&mut self, rate: f32, yield_scale: f32) {
+        assert!(rate.is_finite() && rate >= 0.);
+        assert!(yield_scale.is_finite() && yield_scale >= 0.);
+        self.oxidation = rate;
+        self.soot_yield = yield_scale;
+    }
+
     pub fn step(&self, device: &Device, queue: &Queue, drive: Drive) {
         self.step_with_jet(device, queue, drive, None);
     }
@@ -254,7 +285,7 @@ impl Candle {
             radius: 0.088,
             wind: drive.wind,
             fuel_rate: 0.,
-            reaction_rate: 31.,
+            reaction_rate: self.reaction_rate,
             smoke_rate: 0.,
             thermal_lift: 18.,
             smoke_lift: 1.2,

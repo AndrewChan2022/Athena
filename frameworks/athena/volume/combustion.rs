@@ -2,6 +2,12 @@
 use super::*;
 
 pub struct Flame {
+    min: DVec3,
+    extent: [f32; 3],
+    emission: [f32; 3],
+    extinction: f32,
+    aerosol: f32,
+    reaction: [f32; 4],
     convert: Kernel,
     bounds: Kernel,
     proposal: Option<Kernel>,
@@ -13,6 +19,12 @@ pub struct Flame {
 impl Flame {
     pub fn new(device: &Device) -> Result<Self> {
         Ok(Self {
+            min: DVec3::new(-0.8, -0.8, 1.385),
+            extent: [1.6, 1.6, 3.2],
+            emission: [1.; 3],
+            extinction: 1.,
+            aerosol: 1.,
+            reaction: [0., 1., 0., 1.],
             convert: Kernel::new(device, "combustion"),
             proposal: None,
             flow: None,
@@ -34,6 +46,40 @@ impl Flame {
         let mut flame = Self::new(device)?;
         flame.proposal = Some(Kernel::new(device, "emission_bounds"));
         Ok(flame)
+    }
+
+    /// Place a resolved gas grid in scene units. Emission and extinction
+    /// are per unit length and must follow any change of length units.
+    pub fn calibrate(
+        &mut self,
+        origin: DVec3,
+        extent: [f32; 3],
+        emission: [f32; 3],
+        extinction: f32,
+        aerosol: f32,
+    ) -> Result<()> {
+        ensure!(self.proposal.is_some() && self.flow.is_none(), "expected resolved optics");
+        ensure!(origin.is_finite(), "invalid gas origin");
+        for value in extent.into_iter().chain(emission).chain([extinction, aerosol]) {
+            ensure!(value.is_finite() && value > 0., "invalid gas calibration");
+        }
+        self.min = origin;
+        self.extent = extent;
+        self.emission = emission;
+        self.extinction = extinction;
+        self.aerosol = aerosol;
+        Ok(())
+    }
+
+    /// Fraction of thermal emission confined to active fuel oxidation and
+    /// relative intensity of the blue chemiluminescence band.
+    /// Tip height and induction length use scene units relative to grid minimum.
+    pub fn reaction_response(&mut self, fraction: f32, blue: f32, tip: f32, length: f32) -> Result<()> {
+        ensure!(self.proposal.is_some() && self.flow.is_none());
+        ensure!(tip.is_finite() && length.is_finite() && length > 0.);
+        ensure!((0.0..=1.0).contains(&fraction) && blue.is_finite() && blue >= 0.);
+        self.reaction = [fraction, blue, tip, length];
+        Ok(())
     }
 
     pub fn advance_smoke(
@@ -99,6 +145,15 @@ impl Flame {
         validate(source, cells * 32)?;
         ensure!((0.0..=1.0).contains(&fraction), "invalid gas interpolation fraction");
         let thermal = self.proposal.is_some();
+        let optics = device.create_buffer_init(&util::BufferInitDescriptor {
+            label: Some("gas optical units"),
+            contents: bytemuck::cast_slice(&[
+                self.extent[0], self.extent[1], self.extent[2], self.extinction,
+                self.emission[0], self.emission[1], self.emission[2], self.aerosol,
+                self.reaction[0], self.reaction[1], self.reaction[2], self.reaction[3],
+            ]),
+            usage: BufferUsages::UNIFORM,
+        });
         let blend = device.create_buffer_init(&util::BufferInitDescriptor {
             label: Some("gas time"),
             contents: bytemuck::cast_slice(&[
@@ -149,16 +204,17 @@ impl Flame {
                 (9, reaction.unwrap_or(source)),
                 (10, prior),
                 (11, aerosol),
+                (12, &optics),
             ],
         )?;
         self.bounds.run(device, encoder, bricks as u32, &[(3, &buffer), (5, &self.rate)])?;
         if let Some(proposal) = &self.proposal {
-            proposal.run(device, encoder, 1, &[(3, &buffer)])?;
+            proposal.run(device, encoder, 1, &[(3, &buffer), (12, &optics)])?;
         }
         encoder.copy_buffer_to_buffer(&self.rate, 0, &buffer, count * 16, 4);
         Ok(ResidentVolume {
-            min: DVec3::new(-0.8, -0.8, 1.385),
-            max: DVec3::new(0.8, 0.8, 4.585),
+            min: self.min,
+            max: self.min + DVec3::from_array(self.extent.map(f64::from)),
             size: [side; 3],
             albedo: [0.75, 0.8, 0.88],
             buffer,

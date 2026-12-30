@@ -38,6 +38,7 @@ struct Parameters {
     fuel: f32,
     forcing: [f32; 4],
     jet: [f32; 4],
+    kinetics: [f32; 4],
 }
 
 pub struct Combustion {
@@ -150,6 +151,9 @@ impl Combustion {
             radius: burner.radius,
             wind,
             jet: profile,
+            kinetics: wick.map_or([26., 1., 0., 0.], |candle| {
+                [candle.oxidation, candle.soot_yield, candle.mixing_length, 0.]
+            }),
             fuel: burner.fuel_rate,
             forcing: [burner.reaction_rate, burner.smoke_rate, burner.thermal_lift, burner.smoke_lift],
         };

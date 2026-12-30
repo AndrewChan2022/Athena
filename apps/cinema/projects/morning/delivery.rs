@@ -7,6 +7,7 @@ use athena_prism::{
 use std::path::Path;
 
 pub struct Output {
+    pub(super) macro_lens: bool,
     space: ColorSpace,
     channels: Option<ExrChannels>,
     motion: Motion,
@@ -42,6 +43,7 @@ impl Output {
             space,
             channels,
             motion: Motion::default(),
+            macro_lens: false,
             grade: super::look::grade(mode)?,
         })
     }
@@ -161,7 +163,7 @@ impl Delivery {
             film.write_png(&raw, &film.beauty(), exposure)?;
         }
         let filter = std::time::Instant::now();
-        let (rgb, exr) = match self {
+        let (mut rgb, exr) = match self {
             Self::Raw => unreachable!(),
             Self::Shutter => (film.spatial_shutter(), false),
             Self::Robust => (film.spatial_robust(), false),
@@ -180,6 +182,9 @@ impl Delivery {
                 exr,
             } => (temporal.filter(&mut film), *exr),
         };
+        if output.macro_lens && matches!(self, Self::HaltonPatch | Self::HaltonSpatial | Self::Spatial) {
+            super::tealight::optics::develop(&mut rgb, film.size(), exposure);
+        }
         let save = std::time::Instant::now();
         if let Some(grade) = &output.grade {
             let display = grade.apply(&rgb, film.size())?;

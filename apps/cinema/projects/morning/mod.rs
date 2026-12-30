@@ -23,6 +23,7 @@ mod soap_ligament;
 mod spray;
 mod still_life;
 mod study;
+mod tealight;
 #[cfg(test)]
 mod tests;
 
@@ -117,7 +118,7 @@ pub fn run(args: &[String]) -> Result<()> {
     let cached = args[0] == "path";
     ensure!(
         (3..=10).contains(&args.len()) || (!cached && (11..=12).contains(&args.len())),
-        "cinema path <file> <frame|first..last|all> [width] [spp] [directory] [angle] [f-stop] [focus_m|auto] [mode]\ncinema study <name> <frame|first..last|all> [width] [spp] [directory] [mode] [angle] [f-stop] [focus_m|auto] [cpu|surface|gpu|fine|flip|apic|soap|soap-burst|soap-natural|soap-contact|soap-macro|soap-merge|soap-foam|soap-ligament|combustion|coupled|coupled-pool|coupled-runoff|coupled-flame] [fps]"
+        "cinema path <file> <frame|first..last|all> [width] [spp] [directory] [angle] [f-stop] [focus_m|auto] [mode]\ncinema study <name|tealight> <frame|first..last|all> [width] [spp] [directory] [mode] [angle] [f-stop] [focus_m|auto] [cpu|surface|gpu|fine|flip|apic|soap|soap-burst|soap-natural|soap-contact|soap-macro|soap-merge|soap-foam|soap-ligament|combustion|coupled|coupled-pool|coupled-runoff|coupled-flame] [fps]"
     );
     let default_folder = if cached {
         "target/path-film"
@@ -197,8 +198,17 @@ pub fn run(args: &[String]) -> Result<()> {
     let studio = look::Studio::load()?;
     let gpu = pollster::block_on(Headless::open_rt())?;
     let board = !cached && args[1] == "materials";
-    let root = materials::directory(board);
-    let (mut production, id, mode_name) = if board {
+    let tea = !cached && args[1] == "tealight";
+    output.macro_lens = tea;
+    let root = if tea {
+        None
+    } else {
+        materials::directory(board)
+    };
+    let (mut production, id, mode_name) = if tea {
+        ensure!(args.len() <= 10, "tealight uses the coupled wax and gas solver");
+        (Production::TeaLight(Box::new(tealight::Study::new(&gpu)?)), 6, "tealight")
+    } else if board {
         ensure!(args.len() <= 10, "materials is a static study with no solver argument");
         let path = root.clone().unwrap_or_else(materials::bundled);
         (Production::Materials(Box::new(materials::Board::new(&path)?)), 8, "studio")
@@ -248,7 +258,7 @@ pub fn run(args: &[String]) -> Result<()> {
     }
     let mut library = None;
     let mut tracer = PathTracer::new(&gpu.device, &gpu.queue, Lighting::default())?;
-    if matches!(mode_name, "combustion" | "coupled" | "coupled-pool" | "coupled-runoff" | "coupled-flame") {
+    if matches!(mode_name, "tealight" | "combustion" | "coupled" | "coupled-pool" | "coupled-runoff" | "coupled-flame") {
         tracer.set_volume_anisotropy(0.38)?;
     }
     let liquid = matches!(production, Production::Liquid(_));
@@ -315,6 +325,7 @@ pub fn run(args: &[String]) -> Result<()> {
             // Common random numbers stabilize static props. Temporal
             // accumulation still receives independent samples each frame.
             seed: if (matches!(production, Production::Liquid(_))
+                || tea
                 || mode_name == "coupled-flame"
                 || studio.is_dawn()
                 || studio.kitchen.is_some())
@@ -404,7 +415,9 @@ pub fn run(args: &[String]) -> Result<()> {
                 Ok(sample)
             },
         )?;
-        let name = if board {
+        let name = if tea {
+            "tealight"
+        } else if board {
             "materials"
         } else {
             NAMES[id as usize - 1]
@@ -469,6 +482,7 @@ pub fn run(args: &[String]) -> Result<()> {
 }
 
 enum Production {
+    TeaLight(Box<tealight::Study>),
     Materials(Box<materials::Board>),
     Liquid(Box<still_life::LiquidStudy>),
     Standard {
@@ -545,6 +559,7 @@ impl Production {
         readback: &mut u64,
     ) -> Result<ResidentSample> {
         match self {
+            Self::TeaLight(set) => set.sample(gpu, seconds, f_number, focus),
             Self::Materials(board) => board.sample(f_number, focus),
             Self::Liquid(study) => study.sample(gpu, seconds, f_number, focus, readback),
             Self::Standard {
