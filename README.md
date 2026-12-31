@@ -14,6 +14,8 @@
 
 A gust puts out the flame. [Smoke](showcase/tealight/after.png) curls from the glowing wick. Impulse simulates the burn and the drifting plume. Prism RT traces the light through the plume and off the mirror. [Compare with the camera footage](showcase/tealight/README.md#after-the-flame).
 
+**[Candle airflow implementation guide](docs/physics/airflow/README.md)** · Follow the gust from the inlet to the smoke plume, with the CFD equations, turbulence models, GPU kernels and validation exercises.
+
 Athena is a procedural 3D framework for engineering visualization and animation. Use one engine on its own, or bring simulation, geometry, lighting and camera motion together in an Athena project. Cinema is the included production application. Scenes are authored in code.
 
 ## First frame
