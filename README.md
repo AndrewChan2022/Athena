@@ -6,13 +6,13 @@
 
 <p align="center">
     <a href="https://andrewchan2022.github.io/Athena/tealight/film.html">
-        <img src="showcase/tealight/filmstrip.svg" width="100%" alt="After the flame · A vertical strip of Prism RT renders with a burning tea light above and smoke curling from the wick below.">
+        <img src="showcase/tealight/after.png" width="100%" alt="After the flame · Smoke curls left from the glowing wick of a tea light on a mirror.">
     </a>
 </p>
 
 **[▶ After the flame · 4 seconds](https://andrewchan2022.github.io/Athena/tealight/film.html)** &nbsp;·&nbsp; [Render the shot](showcase/tealight/README.md) &nbsp;·&nbsp; [Scene in Rust](apps/cinema/projects/morning/tealight.rs) &nbsp;·&nbsp; [Try the interactive study](https://andrewchan2022.github.io/Athena/tealight/index.html#flame)
 
-Four seconds separate the [flame](showcase/tealight/lit.png) and the [smoke](showcase/tealight/after.png). Impulse simulates the burn and the gust that puts it out. Prism RT traces the light through the plume and off the mirror. [Compare with the camera footage](showcase/tealight/README.md#after-the-flame).
+A gust puts out the flame. [Smoke](showcase/tealight/after.png) curls from the glowing wick. Impulse simulates the burn and the drifting plume. Prism RT traces the light through the plume and off the mirror. [Compare with the camera footage](showcase/tealight/README.md#after-the-flame).
 
 Athena is a procedural 3D framework for engineering visualization and animation. Use one engine on its own, or bring simulation, geometry, lighting and camera motion together in an Athena project. Cinema is the included production application. Scenes are authored in code.
 

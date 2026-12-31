@@ -12,7 +12,7 @@ The first pair comes from the native renderer. The second pair comes from [Giles
 
 ## Phase 40O · After the flame
 
-The [filmstrip](filmstrip.svg) pairs two 1,280 × 720 exposures at 2,048 samples per pixel. The opening frame shows the flame above the molten wax. At four seconds the wick still glows as the smoke folds back on itself. Open either still above to see its full field of view.
+The [README teaser](after.png) shows the closing exposure at four seconds, when the wick still glows and the smoke folds back on itself. Prism RT rendered both stills at 1,280 × 720 with 2,048 samples per pixel. Open either still above to see its full field of view.
 
 The [four-second film](teaser.mp4) runs at 24 fps. It carries forward the lit interval from 40N and uses 40O for frames 67–95. The closing still is a separate exposure at the end of the shot. The [airflow guide](../../docs/physics/airflow/README.md) follows the smoke from the wick to the image. The browser study uses a standalone shader.
 
@@ -181,7 +181,7 @@ target/release/cinema study tealight all 768 1536 target/movie halton 120 3.2 au
 ffmpeg -framerate 24 -i target/movie/tealight-%03d.png -frames:v 96 -an -vf "scale=out_color_matrix=bt709:out_range=pc" -c:v libx264 -qp 1 -preset slow -pix_fmt yuvj420p -color_range pc -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart target/teaser.mp4
 ~~~
 
-To rebuild the README artwork, copy `target/stills/tealight-000.png` and `target/stills/tealight-096.png` to `showcase/tealight/lit.png` and `showcase/tealight/after.png` respectively. Run `node showcase/tealight/filmstrip.mjs` from the repository root. The script embeds both PNGs in one SVG and frames them with two viewing windows. It requires no npm packages.
+To refresh the README teaser, copy `target/stills/tealight-096.png` to `showcase/tealight/after.png`. Both READMEs display this still directly.
 
 The last four arguments of the renderer select Halton sampling with spatial filtering, a 120° shutter, f/3.2 and focus at the camera target. An interval such as `62..74` renders the transition only. The solver advances from its warm-up state to the first requested frame. Rendering a range avoids recomputing that history for every image.
 

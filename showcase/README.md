@@ -10,7 +10,7 @@
 
 <p align="center">
     <a href="https://andrewchan2022.github.io/Athena/tealight/film.html">
-        <img src="tealight/filmstrip.svg" width="100%" alt="After the flame · A vertical strip of Prism RT renders with a burning tea light above and smoke curling from the wick below.">
+        <img src="tealight/after.png" width="100%" alt="After the flame · Smoke curls left from the glowing wick of a tea light on a mirror.">
     </a>
 </p>
 
