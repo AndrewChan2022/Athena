@@ -8,7 +8,11 @@
 
 [**Watch the native film**](https://andrewchan2022.github.io/Athena/tealight/film.html) · [Reproduce the shot](tealight/README.md) · [Rust scene](../apps/cinema/projects/morning/tealight.rs)
 
-[![After the flame · Flame and smoke rendered in Prism RT](tealight/filmstrip.svg)](https://andrewchan2022.github.io/Athena/tealight/film.html)
+<p align="center">
+    <a href="https://andrewchan2022.github.io/Athena/tealight/film.html">
+        <img src="tealight/filmstrip.svg" width="640" alt="After the flame · A vertical strip of Prism RT renders with a burning tea light above and smoke curling from the wick below.">
+    </a>
+</p>
 
 The film uses the native Impulse solver and Prism RT. The interactive examples below use a smaller procedural shader that runs in a browser.
 

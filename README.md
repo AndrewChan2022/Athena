@@ -4,7 +4,11 @@
 
 [**Live examples ↗**](https://andrewchan2022.github.io/Athena/) · [Example source](showcase/README.md) · [First frame](docs/Getting-Started.md) · [Python & WebGPU](docs/Bindings.md) · [Build it yourself](docs/Rebuilding-Athena.md) · [Architecture](#architecture) · [License](#license)
 
-[![After the flame · Two frames of a filmstrip. A tea light burns on a mirror, then smoke curls above the glowing wick.](showcase/tealight/filmstrip.svg)](https://andrewchan2022.github.io/Athena/tealight/film.html)
+<p align="center">
+    <a href="https://andrewchan2022.github.io/Athena/tealight/film.html">
+        <img src="showcase/tealight/filmstrip.svg" width="640" alt="After the flame · A vertical strip of Prism RT renders with a burning tea light above and smoke curling from the wick below.">
+    </a>
+</p>
 
 **[▶ After the flame · 4 seconds](https://andrewchan2022.github.io/Athena/tealight/film.html)** &nbsp;·&nbsp; [Render the shot](showcase/tealight/README.md) &nbsp;·&nbsp; [Scene in Rust](apps/cinema/projects/morning/tealight.rs) &nbsp;·&nbsp; [Try the interactive study](https://andrewchan2022.github.io/Athena/tealight/index.html#flame)
 
