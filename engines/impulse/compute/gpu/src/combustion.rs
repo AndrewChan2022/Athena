@@ -1,6 +1,9 @@
 //! GPU gas advection, combustion, vorticity confinement and pressure projection.
 //! One step per submission. Positions and length scales are in domain units.
 pub mod candle;
+pub mod patch;
+pub mod wake;
+mod wake_pressure;
 use crate::{compute::Kernel, storage};
 use wgpu::{Buffer, BufferDescriptor, BufferUsages, Device, Queue};
 
@@ -39,6 +42,7 @@ struct Parameters {
     forcing: [f32; 4],
     jet: [f32; 4],
     kinetics: [f32; 4],
+    wake: [f32; 4],
 }
 
 pub struct Combustion {
@@ -151,6 +155,9 @@ impl Combustion {
             radius: burner.radius,
             wind,
             jet: profile,
+            wake: wick.map_or([0.; 4], |candle| {
+                candle.wake
+            }),
             kinetics: wick.map_or([26., 1., 0., 0.], |candle| {
                 [candle.oxidation, candle.soot_yield, candle.mixing_length, candle.vent_scale]
             }),

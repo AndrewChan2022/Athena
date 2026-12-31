@@ -60,7 +60,11 @@ impl Flame {
     ) -> Result<()> {
         ensure!(self.proposal.is_some() && self.flow.is_none(), "expected resolved optics");
         ensure!(origin.is_finite(), "invalid gas origin");
-        for value in extent.into_iter().chain(emission).chain([extinction, aerosol]) {
+        // Zero emission allows a separate flame front to own all visible light.
+        for value in emission {
+            ensure!(value.is_finite() && value >= 0., "invalid emission");
+        }
+        for value in extent.into_iter().chain([extinction, aerosol]) {
             ensure!(value.is_finite() && value > 0., "invalid gas calibration");
         }
         self.min = origin;

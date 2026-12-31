@@ -12,6 +12,7 @@ struct GasParams {
     forcing: vec4f,
     jet: vec4f,
     kinetics: vec4f,
+    wake: vec4f,
 }
 
 struct Feed {
@@ -33,6 +34,9 @@ struct Material {
     side: f32,
     weight_sum: f32,
     depth: f32,
+    evaporation_limit: f32,
+    net_heat: f32,
+    stripping_rate: f32,
 }
 
 @group(0) @binding(0) var<uniform> gas: GasParams;
@@ -130,7 +134,7 @@ fn wick(@builtin(local_invocation_index) lane: u32) {
     if lane != 0u {
         return;
     }
-    let recovered = partial[0] * (40000. / (concentrations_per_mg() * 1.72));
+    let recovered = partial[0] * (wax.net_heat / (concentrations_per_mg() * 1.72));
     let dt = gas.dt;
     let previous = feed.wick;
     let fiber = feed.transfer.z;
@@ -159,7 +163,7 @@ fn wick(@builtin(local_invocation_index) lane: u32) {
     let convection = mix(108., 57., feed.source.y);
     let loss = min(energy, dt * (4.2 + convection * gust) * (previous.y - 293.));
     let warm = (energy - loss) / max(1e-8, capacity);
-    let evaporation = min(mass, dt * 2.1 * saturate((warm - 187.) / 410.) * saturate(fiber / 0.05));
+    let evaporation = min(mass, dt * wax.evaporation_limit * saturate((warm - 187.) / 410.) * saturate(fiber / 0.05));
     let sensible = max(0., energy - loss - evaporation * 900.);
     let rise = min(907., sensible / max(1e-8, capacity));
     let excess = max(0., sensible - 907. * capacity);
@@ -180,7 +184,7 @@ fn wick(@builtin(local_invocation_index) lane: u32) {
     // condensate over a finite time even after vaporization has ceased.
     let available = feed.residue.x + 1.8 * evaporation + 9. * charred;
     let oxidation = 6. * pilot * wax.oxygen;
-    let vent = gas.kinetics.w * (1. - pilot) * (1.65 + 1.15 * gust);
+    let vent = gas.kinetics.w * (1. - pilot) * (1.65 + 1.15 * gust) + wax.stripping_rate * pilot;
     let removal = oxidation + vent;
     let discharged = available * (1. - exp(-dt * removal));
     let released = discharged * vent / max(1e-8, removal);

@@ -310,6 +310,9 @@ pub fn run(args: &[String]) -> Result<()> {
         let mut prepare = 0.;
         let fps = f64::from(fps);
         let shutter = Shutter::from_angle(f64::from(i) / fps, fps, angle, strata)?;
+        // Only non-luminous exposures can reconstruct the scattering pass
+        // independently of the emitting flame.
+        output.mist_only = tea && shutter.open_s >= 2.81;
         if let Production::Liquid(study) = &production {
             let t = liquid::shot_time(i as f32 / fps as f32);
             let guide = if t <= 0.05 {
@@ -565,7 +568,11 @@ impl Production {
         readback: &mut u64,
     ) -> Result<ResidentSample> {
         match self {
-            Self::TeaLight(set) => set.sample(gpu, seconds, f_number, focus),
+            Self::TeaLight(set) => {
+                let result = set.sample(gpu, seconds, f_number, focus)?;
+                *readback += set.take_diagnostic_bytes();
+                Ok(result)
+            }
             Self::Materials(board) => board.sample(f_number, focus),
             Self::Liquid(study) => study.sample(gpu, seconds, f_number, focus, readback),
             Self::Standard {

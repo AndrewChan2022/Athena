@@ -252,6 +252,8 @@ Check the vector sum of impulses on both sides and at supports. Check penetratio
 
 ### Gas transport and heat
 
+[Airflow in Impulse — Theory, Algorithms and Implementation](physics/airflow/README.md) covers wind fields, transient round jets, swirling fans, stationary cut-cell boundaries, staggered velocity transport and the GPU wake’s multigrid pressure solve. It includes worked CFD exercises, the Smagorinsky and WALE subgrid stress models, hybrid vortex particles, passive tracers, sparse two-level Eulerian refinement, coupled pressure projection, translating vortex rings, [vortex shedding at a round inlet](physics/airflow/README.md#how-does-a-jet-shed-a-vortex-ring) and a comparison of visible smoke with camera footage.
+
 [Gas](../engines/impulse/gas/mod.rs) uses a closed rectangular MAC grid with cell-centered temperature and four mass concentrations in kg/m³. The [transport step](../engines/impulse/gas/transport.rs) backtraces face velocity, adds thermal buoyancy and smoke weight, and uses the pressure solver to enforce incompressibility. Scalar fluxes across interior faces remove exactly what the neighbor receives. Outflow and diffusivity bound the scalar substeps.
 
 The [reaction model](../engines/impulse/gas/combustion.rs) activates above ignition temperature. A finite-rate exponential consumes fuel up to the available oxidizer, produces smoke and other products, and adds heat in proportion to reacted mass. The [thermal interface](../engines/impulse/coupling/heat.rs) connects cells to bodies of finite heat capacity. For capacities `C₁, C₂` and conductance `G`, a pair exchanges

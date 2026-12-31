@@ -18,6 +18,7 @@ struct Inputs {
     forcing: vec4f,
     jet: vec4f,
     kinetics: vec4f,
+    wake: vec4f,
 }
 
 @group(0) @binding(0) var<uniform> model: Inputs;
@@ -202,6 +203,38 @@ fn displacement(p: vec3i) -> vec3f {
     return dt_dx * v;
 }
 
+// Smagorinsky viscosity in domain units squared per second. Central
+// differences on the staggered velocity components approximate the strain
+// tensor. The stability cap bounds the sum of explicit diffusion weights.
+fn eddy_viscosity(p: vec3i) -> f32 {
+    let h = model.spacing;
+    let u = (velocity(p + EX) - velocity(p - EX)) / (2. * h.x);
+    let v = (velocity(p + EY) - velocity(p - EY)) / (2. * h.y);
+    let w = (velocity(p + EZ) - velocity(p - EZ)) / (2. * h.z);
+    let normal = vec3f(u.x, v.y, w.z);
+    let shear = vec3f(u.y + v.x, v.z + w.y, w.x + u.z);
+    let rate = sqrt(2. * dot(normal, normal) + dot(shear, shear));
+    let width = model.wake.x * pow(h.x * h.y * h.z, 1. / 3.);
+    let bound = 0.44 / (model.dt * dot(1. / h, 1. / h));
+    return min(bound, width * width * rate);
+}
+
+// Symmetric face fluxes on the predicted velocity, before projection.
+// Clamp indices at open boundaries to impose zero diffusive flux.
+fn exchange_momentum(p: vec3i) -> vec3f {
+    let a = drift[index(p)];
+    var delta = vec3f(0.);
+    for (var k = 0u; k < 3u; k++) {
+        var axis = vec3i(0);
+        axis[k] = 1;
+        let b = drift[index(p + axis)];
+        let c = drift[index(p - axis)];
+        let scale = 0.5 * model.dt / (model.spacing[k] * model.spacing[k]);
+        delta += scale * ((a.w + b.w) * (b.xyz - a.xyz) + (a.w + c.w) * (c.xyz - a.xyz));
+    }
+    return delta;
+}
+
 @compute @workgroup_size(256)
 fn predict(@builtin(global_invocation_id) id: vec3u) {
     if id.x >= arrayLength(&cells) {
@@ -211,7 +244,11 @@ fn predict(@builtin(global_invocation_id) id: vec3u) {
     let delta = displacement(p);
     predicted[id.x] = interpolate(vec3f(p) - delta, true);
     if model.jet.w > 0. {
-        drift[id.x] = interpolate(vec3f(p) - delta, false);
+        var viscosity = 0.;
+        if model.wake.x > 0. {
+            viscosity = eddy_viscosity(p);
+        }
+        drift[id.x] = vec4f(interpolate(vec3f(p) - delta, false).xyz, viscosity);
     }
 }
 
@@ -317,11 +354,29 @@ fn transport(@builtin(global_invocation_id) id: vec3u) {
     if model.jet.w > 0. {
         flow = advected_velocity(i, p + delta, back);
         let axis = model.jet.xyz / max(length(model.jet.xyz), 1e-8);
-        let offset = relative * model.radius;
-        let radial = (offset - axis * dot(axis, offset)) / model.jet.w;
-        draft -= model.jet.xyz * (1. - exp(-dot(radial, radial)));
+        var offset = relative * model.radius;
+        var radius = model.jet.w;
+        var response = 3.;
+        var amplitude = 1.;
+        if model.wake.x > 0. {
+            flow += exchange_momentum(q);
+            // Spread the round inlet and taper the imposed momentum downstream.
+            // Force its core locally. Downstream roll-up and lateral
+            // entrainment evolve on the projected MAC faces.
+            offset.z -= model.wake.w;
+            let distance = max(0., dot(axis, offset));
+            radius += model.wake.z * distance;
+            amplitude = model.jet.w / radius * exp(-distance / (3.2 * model.jet.w));
+            response += model.wake.y * exp(-distance / (1.75 * model.jet.w));
+        }
+        let radial = (offset - axis * dot(axis, offset)) / radius;
+        let profile = exp(-dot(radial, radial));
+        draft -= model.jet.xyz * (1. - amplitude * profile);
+        flow = mix(flow, draft, 1. - exp(-h * (3. + (response - 3.) * profile)));
+    } else {
+        flow = mix(flow, draft, 1. - exp(-h * 3.));
     }
-    flow = mix(flow, draft, 1. - exp(-h * 3.)) + h * (buoyancy + (1. + boost) * confinement);
+    flow += h * (buoyancy + (1. + boost) * confinement);
     // Open domain with a sponge layer at the sides and a fresh gas inlet.
     let edge = min(p, vec3f(model.size) - 1. - p);
     let interior = smoothstep(0., 3., min(edge.x, min(edge.y, p.z)));

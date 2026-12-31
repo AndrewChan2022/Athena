@@ -84,6 +84,10 @@ fn camera_ray(camera: vec4f) -> RayState {
 }
 
 fn bounce(ray: ptr<function, RayState>, aux: ptr<function, Auxiliary>, rng: ptr<function, u32>) -> bool {
+    // Carried across compaction for exactly one continuation. Mesh and
+    // volume emitter PDFs keep their own sampling counts.
+    let light_trials = select(1., f32(sources()), ((*ray).flags & ALL_LIGHTS) != 0u);
+    (*ray).flags &= ~ALL_LIGHTS;
     let bias = frame.radius * 0.000008;
     let depth = (*ray).depth;
     var light = nearest_panel((*ray).origin, (*ray).dir, (*ray).limit);
@@ -121,17 +125,33 @@ fn bounce(ray: ptr<function, RayState>, aux: ptr<function, Auxiliary>, rng: ptr<
                         let survival = smoke_transmission((*ray).origin, (*ray).dir, stop);
                         if survival >= 0. {
                             let opacity = 1. - survival;
-                            // Allocate extra trials to faint smoke. Keep at
-                            // least half the original surface probability.
-                            let chance = min(1. - 0.5 * survival, 12. * opacity);
-                            if first < chance {
-                                let weight = opacity / chance;
-                                first = max(1e-30, 1. - first * weight);
-                                (*ray).throughput *= weight;
+                            // A primary miss has a known unscattered endpoint.
+                            // Integrate that branch exactly, then spend the same
+                            // path on a collision conditional on extinction.
+                            if hit.t < 0. && opacity > 0. {
+                                var endpoint = light.emission;
+                                if light.distance == (*ray).limit {
+                                    endpoint = background((*ray).dir).emission;
+                                }
+                                let ballistic = (*ray).throughput * survival * endpoint;
+                                (*ray).radiance += ballistic;
+                                (*aux).output_path.visible += ballistic;
+                                (*ray).throughput *= opacity;
+                                first = max(1e-30, 1. - first * opacity);
                                 conditioned = true;
                             } else {
-                                (*ray).throughput *= survival / (1. - chance);
-                                trace = false;
+                                // Surface radiance is unknown. Sample a mixture
+                                // and preserve both branch probabilities.
+                                let chance = min(1. - 0.5 * survival, 12. * opacity);
+                                if first < chance {
+                                    let weight = opacity / chance;
+                                    first = max(1e-30, 1. - first * weight);
+                                    (*ray).throughput *= weight;
+                                    conditioned = true;
+                                } else {
+                                    (*ray).throughput *= survival / (1. - chance);
+                                    trace = false;
+                                }
                             }
                         }
                     }
@@ -209,6 +229,9 @@ fn bounce(ray: ptr<function, RayState>, aux: ptr<function, Auxiliary>, rng: ptr<
             }
             let direction = scatter_direction((*ray).dir, g, direction_pair(scatter_key, rng));
             (*ray).volume_pdf = competing_volume_pdf(cone, direction);
+            if thermal_grid() && use_halton(scatter_key) && depth == 0u && sources() <= 16u {
+                (*ray).flags |= ALL_LIGHTS;
+            }
             (*ray).previous_pdf = phase_pdf((*ray).dir, direction, g);
             (*ray).dir = direction;
             (*ray).limit = FAR;
@@ -233,7 +256,7 @@ fn bounce(ray: ptr<function, RayState>, aux: ptr<function, Auxiliary>, rng: ptr<
             return false;
         }
         if (frame.mis != 0u && (*ray).previous_pdf > 0.0) {
-            weight = power_weight((*ray).previous_pdf, light.pdf);
+            weight = power_weight((*ray).previous_pdf, light_trials * light.pdf);
         }
         if (*aux).observe && media.depth == 0u && !(*aux).scattered {
             // The eye prefix may itself traverse glass. Only a smooth
@@ -516,7 +539,7 @@ fn path(camera: vec4f, index: u32, ordinal: u32, rng: ptr<function, u32>) -> Tra
     let radiance = state.radiance;
     aux.output_path.beauty = radiance;
     if (aux.scattered) {
-        aux.output_path.volume = radiance - aux.output_path.direct;
+        aux.output_path.volume = radiance - aux.output_path.visible - aux.output_path.direct;
     }
     let residual = radiance - aux.output_path.visible - aux.output_path.volume - aux.primary_lighting;
     aux.output_path.diffuse += aux.diffuse_fraction * residual;

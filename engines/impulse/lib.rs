@@ -1,4 +1,5 @@
 //! Impulse headless simulation. SI units, right handed coordinates, Z up.
+pub mod airflow;
 pub mod collision;
 pub mod compute;
 pub mod core;

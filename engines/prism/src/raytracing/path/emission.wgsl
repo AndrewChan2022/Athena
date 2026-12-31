@@ -56,6 +56,10 @@ fn mesh_pdf(o: vec3f, object: u32) -> f32 {
 
 fn emitter_radiance(node: u32, s: Surface) -> vec3f {
     let color = optics[node].absorption.rgb;
+    // The same modulation applies to camera hits and sampled light paths.
+    if optics[node].model.z > 0. {
+        return color * s.base;
+    }
     if (node < frame.texture_nodes) {
         let address = atlas_word(node).x & 0x7fffffffu;
         if (address != 0u && atlas_word(address).x != 0u) {

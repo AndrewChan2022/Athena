@@ -50,15 +50,50 @@ fn form(v: &mut Vertex) {
     let lift = free * (0.0019 * press + 0.0024 * buckle) + heel * 0.008 * twist;
     let dent = 0.0024 * twist + 0.0012 * oxide + heel * (0.008 * buckle - 0.006 * groove);
     v.position = (p + free * dent * radial + lift * Vec3::Z).to_array();
-    let across = 0.027 * twist + 0.019 * oxide + 0.046 * pits + 0.044 * satin;
-    let vertical = 0.028 * oxide - 0.044 * pits + 0.017 * satin + 0.101 * stain;
+    let across = 0.027 * twist + 0.019 * oxide + 0.038 * pits + 0.044 * satin;
+    let vertical = 0.028 * oxide - 0.044 * pits + 0.017 * satin + 0.106 * stain;
     let slope = tangent * (across + 0.054 * heel * buckle)
         + Vec3::Z * (vertical + 0.19 * heel * twist - 0.11 * groove);
     v.normal = (n - slope * n.dot(radial)).normalize().to_array();
-    let reflectance = 0.90 + 0.054 * oxide + 0.052 * pits + 0.037 * satin - 0.20 * stain - 0.08 * scuff;
+    let reflectance = 0.90 + 0.054 * oxide + 0.052 * pits + 0.037 * satin - 0.17 * stain - 0.08 * scuff;
     let tint = Vec3::new(1.0, 0.985, 0.96) + Vec3::new(-0.018, 0., 0.08) * press;
     let [r, g, b] = (255. * reflectance * tint).to_array();
     v.color = [r as u8, g as u8, b as u8, 255];
+}
+
+// Small shrinkage depressions and raised irregularities at the cold rim.
+// All samples use the undeformed XY coordinates so they survive replay.
+fn relief(p: Vec2) -> f32 {
+    let r = p.length();
+    let rim = ((r - 0.21) / 0.26).clamp(0., 1.);
+    let broad = noise(p * 8.5);
+    let grain = noise(p * 26.);
+    let scar = (grain - 0.48).max(0.);
+    (0.00076 * broad + 0.00016 * grain - 0.0008 * scar) * (0.36 + rim)
+}
+
+pub(super) fn wax(profile: &[(f32, f32)]) -> Result<Mesh> {
+    let surface = solids::lathe(profile, 192);
+    let mut vertices = surface.vertices().to_vec();
+    for v in &mut vertices {
+        let p = Vec3::from(v.position).truncate();
+        if v.position[2] < -0.03 {
+            continue;
+        }
+        v.position[2] += relief(p);
+        let d = 0.005;
+        let a = Vec2::X * d;
+        let b = Vec2::Y * d;
+        let slope = Vec3::new(relief(p + a) - relief(p - a), relief(p + b) - relief(p - b), 0.) / (2. * d);
+        let n = Vec3::from(v.normal);
+        v.normal = (n - slope * n.z).normalize().to_array();
+        let crystal = noise(p * 15.) + 0.5 * noise(p * 53.);
+        let shade = 0.956 + 0.037 * crystal;
+        let tint = Vec3::new(shade, shade, shade - 0.021 * crystal);
+        let [r, g, b] = (255. * tint).to_array();
+        v.color = [r as u8, g as u8, b as u8, 255];
+    }
+    Mesh::new(vertices)
 }
 
 pub(super) fn sleeve() -> Result<Mesh> {
@@ -112,7 +147,7 @@ pub(super) fn residue() -> Result<Mesh> {
         (state >> 8) as f32 / 16777216.
     };
     let mut marks = Vec::new();
-    for _ in 0..16250 {
+    for _ in 0..22600 {
         let x = 4.1 * (unit() - 0.5);
         let y = 4.6 * unit() - 3.65;
         let p = Vec3::new(x, y, 0.0018);
@@ -120,10 +155,10 @@ pub(super) fn residue() -> Result<Mesh> {
             continue;
         }
         let angle = std::f32::consts::TAU * unit();
-        let size = 0.001 + 0.0058 * unit().powi(4);
+        let size = 0.001 + 0.0038 * unit().powi(4);
         let mut length = size;
         if unit() < 0.06 {
-            length *= 8.;
+            length *= 12.;
         }
         let axis = Vec3::new(angle.cos(), angle.sin(), 0.);
         let u = length * axis;

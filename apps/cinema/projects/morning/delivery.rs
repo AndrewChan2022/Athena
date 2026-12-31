@@ -8,6 +8,7 @@ use std::path::Path;
 
 pub struct Output {
     pub(super) macro_lens: bool,
+    pub(super) mist_only: bool,
     space: ColorSpace,
     channels: Option<ExrChannels>,
     motion: Motion,
@@ -44,6 +45,7 @@ impl Output {
             channels,
             motion: Motion::default(),
             macro_lens: false,
+            mist_only: false,
             grade: super::look::grade(mode)?,
         })
     }
@@ -183,6 +185,14 @@ impl Delivery {
             } => (temporal.filter(&mut film), *exr),
         };
         if output.macro_lens && matches!(self, Self::HaltonPatch | Self::HaltonSpatial | Self::Spatial) {
+            if output.mist_only {
+                super::tealight::optics::resolve_mist(
+                    &mut rgb,
+                    film.pixels(),
+                    film.size()[0] as usize,
+                    exposure,
+                );
+            }
             super::tealight::optics::develop(&mut rgb, film.size(), exposure);
         }
         let save = std::time::Instant::now();

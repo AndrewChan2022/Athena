@@ -1,0 +1,74 @@
+{
+    "B": {
+        "AIRFLOW": "0.15,-0.04,-0.65,0.12,-0.18",
+        "JET_TIMING": "-0.053,-0.023",
+        "PITCH": "0.11",
+        "MOMENTUM": "1.0",
+        "VENT_LAG": "0.034",
+        "STRIPPING": "3.7",
+        "REBOUND": "0.08"
+    },
+    "C": {
+        "AIRFLOW": "0.15,-0.04,-0.65,0.28,-0.29",
+        "JET_TIMING": "-0.053,-0.011",
+        "PITCH": "0.06",
+        "MOMENTUM": "1.15",
+        "VENT_LAG": "0.058",
+        "STRIPPING": "4.1",
+        "REBOUND": "0.08"
+    },
+    "E": {
+        "AIRFLOW": "0.15,-0.04,-0.65,-0.23,-0.3",
+        "JET_TIMING": "-0.053,-0.002",
+        "PITCH": "0.075",
+        "MOMENTUM": "1.13",
+        "VENT_LAG": "0.032",
+        "STRIPPING": "3.0",
+        "REBOUND": "0.08"
+    },
+    "F": {
+        "AIRFLOW": "0.15,-0.04,-0.65,-0.24,-0.17",
+        "JET_TIMING": "-0.053,-0.022",
+        "PITCH": "0.16",
+        "MOMENTUM": "1.04",
+        "VENT_LAG": "0.015",
+        "STRIPPING": "2.55",
+        "REBOUND": "0.08"
+    },
+    "G": {
+        "AIRFLOW": "0.15,-0.04,-0.65,-0.33,-0.32",
+        "JET_TIMING": "-0.053,-0.017",
+        "PITCH": "0.17",
+        "MOMENTUM": "1.11",
+        "VENT_LAG": "0.042",
+        "STRIPPING": "3.55",
+        "REBOUND": "0.46"
+    },
+    "H": {
+        "AIRFLOW": "0.15,-0.04,-0.65,-0.49,-0.19",
+        "JET_TIMING": "-0.053,0.018",
+        "PITCH": "0.175",
+        "MOMENTUM": "1.24",
+        "VENT_LAG": "0.055",
+        "STRIPPING": "3.7",
+        "REBOUND": "0.1"
+    },
+    "I": {
+        "AIRFLOW": "0.15,-0.04,-0.65,-0.60,-0.39",
+        "JET_TIMING": "-0.053,0.003",
+        "PITCH": "0.23",
+        "MOMENTUM": "1.23",
+        "VENT_LAG": "0.082",
+        "STRIPPING": "4.9",
+        "REBOUND": "0.69"
+    },
+    "L": {
+        "AIRFLOW": "0.15,-0.04,-0.65,-0.38,-0.014",
+        "JET_TIMING": "-0.053,0.013",
+        "PITCH": "0.19",
+        "MOMENTUM": "1.13",
+        "VENT_LAG": "0.107",
+        "STRIPPING": "5.2",
+        "REBOUND": "0.45"
+    }
+}

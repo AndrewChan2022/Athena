@@ -128,3 +128,87 @@ fn instances(@builtin(global_invocation_id) id: vec3u) {
     let r = pow(0.2387324 * volume, 1. / 3.);
     output_rows[i] = Corner(p, bitcast<u32>(r), vec3f(0.), 0x90000000u + i);
 }
+
+// The small cup has a pinned outer contact line. Sample the same 47 x 47
+// column inventory as the full candle, with the active region centered
+// on the wick. The raised wetting collar follows the local melt fraction.
+fn meniscus(p: vec2f) -> vec3f {
+    let side = u32(settings.z);
+    let q = clamp(p / settings.y + 0.5 * (settings.z - 1.), vec2f(0.), vec2f(settings.z - 1.));
+    let base = min(vec2u(q), vec2u(side - 2u));
+    var state = vec4f(0.);
+    for (var k = 0u; k < 4u; k++) {
+        let c = vec2u(k & 1u, k >> 1u);
+        let fraction = q - vec2f(base);
+        let weight = select(1. - fraction, fraction, c != vec2u(0));
+        let b = base + c;
+        let j = b.x + side * b.y;
+        state += weight.x * weight.y * mix(previous[j], current[j], settings.x);
+    }
+    let r = length(p);
+    let wet = saturate(state.z / max(1e-6, state.x));
+    let edge = 1. - smoothstep(0.34, 0.40, r);
+    let capillary = (0.005 + 0.013 * wet) * exp(-max(r - 0.017, 0.) / 0.028);
+    // Recover the liquid thickness from the same column expansion as Impulse.
+    let depth = max(0., 0.075 + state.w) * 1.105 * wet / (1. + 0.105 * wet);
+    return vec3f(0.45 * state.w + capillary, wet, depth + capillary) * edge;
+}
+
+// Two-flux approximation for a scattering melt layer over opaque wax.
+// Sum repeated passes between the slab and the diffuse substrate.
+fn melt_reflectance(depth: f32, substrate: vec3f) -> vec3f {
+    let scattering = 9.;
+    let a = 1. + vec3f(0.54, 1.53, 3.48) / scattering;
+    let b = sqrt(a * a - 1.);
+    let v = exp(-b * scattering * depth);
+    let denominator = a + b + (b - a) * v * v;
+    let reflection = (1. - v * v) / denominator;
+    let transmission = 2. * b * v / denominator;
+    return reflection + transmission * transmission * substrate / (1. - reflection * substrate);
+}
+
+@compute @workgroup_size(256)
+fn tea_pool(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+    if i >= arrayLength(&rest) {
+        return;
+    }
+    var corner = rest[i];
+    let p = corner.p.xy - vec2f(0.010, -0.009);
+    if corner.p.z > -0.03 && length(p) < 0.415 {
+        let surface = meniscus(p);
+        let dx = vec2f(settings.y * 0.38, 0.);
+        let slope = vec2f(meniscus(p + dx).x - meniscus(p - dx).x,
+            meniscus(p + dx.yx).x - meniscus(p - dx.yx).x) / (2. * dx.x);
+        corner.p.z += surface.x;
+        corner.n = normalize(corner.n - vec3f(slope * corner.n.z, 0.));
+        let base = unpack4x8unorm(corner.color).rgb;
+        let substrate = pow(base, vec3f(2.2));
+        let diffuse = melt_reflectance(surface.z, substrate);
+        let tint = pow(saturate(diffuse), vec3f(1. / 2.2));
+        corner.color = pack4x8unorm(vec4f(tint, 1.));
+    }
+    output_rows[i] = corner;
+}
+
+// Fixed positions are important for Prism's light tree. Encode only the
+// color, using the inverse of Prism's sRGB vertex decoding.
+@compute @workgroup_size(256)
+fn ember(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+    if i >= arrayLength(&rest) {
+        return;
+    }
+    var corner = rest[i];
+    let state = mix(previous[0], previous[1], settings.x);
+    let group = corner.color & 255u;
+    let exposed = smoothstep(0.114, 0.129, corner.p.z);
+    let temperature = max(293., state[group] - 66. * (1. - exposed));
+    // Wien approximation to Planck ratios relative to the calibrated 1225 K peak in each band.
+    let exponent = vec3f(14387769.) / vec3f(625., 545., 460.);
+    let relative = exp(exponent * (1. / 1225. - 1. / temperature));
+    let rgb = saturate(relative * state.w);
+    let color = select(1.055 * pow(rgb, vec3f(1. / 2.4)) - 0.055, 12.92 * rgb, rgb <= vec3f(0.0031308));
+    corner.color = pack4x8unorm(vec4f(color, 1.));
+    output_rows[i] = corner;
+}

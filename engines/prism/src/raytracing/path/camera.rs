@@ -185,6 +185,17 @@ impl PathTracer {
                         ),
                         "resident emissive bounds are unsupported"
                     );
+                    if matches!(
+                        sample.lighting.materials.get(&draw.id),
+                        Some(super::Bsdf::VertexEmitter { .. })
+                    ) {
+                        // Light sampling uses the CPU prototype as its bound.
+                        let prototype = &sample.scene.meshes()[draw.mesh.index()];
+                        ensure!(
+                            !stream.instanced && buffer.size() == prototype.vertices().len() as u64 * 32,
+                            "vertex emitter requires a matching static triangle list"
+                        );
+                    }
                     // The first stratum reprojects the last sampled surface.
                     // The midpoint AOV still needs the preceding midpoint.
                     let mut previous = prior.get(&revision);

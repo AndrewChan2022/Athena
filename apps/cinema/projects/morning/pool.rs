@@ -7,7 +7,7 @@ use impulse_fields::{
 };
 use wgpu::{Buffer, BufferDescriptor, BufferUsages, CommandEncoder, Device, util::DeviceExt};
 
-struct Surface {
+pub(super) struct Surface {
     node: NodeId,
     rest: Buffer,
     deform: Kernel,
@@ -26,6 +26,52 @@ impl Surface {
             rest: upload(device, &rows),
             deform: Kernel::new(device, include_str!("pool.wgsl"), entry),
         }
+    }
+
+    pub(super) fn ember(device: &Device, node: NodeId, mesh: &Mesh) -> Self {
+        Self::new(device, node, mesh, "ember")
+    }
+
+    pub(super) fn incandesce(
+        &self,
+        device: &Device,
+        encoder: &mut CommandEncoder,
+        temperatures: &Buffer,
+        fraction: f32,
+    ) -> ResidentMesh {
+        let vertices = stream(device, self.rest.size());
+        let settings = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Incandescence shutter time"),
+            contents: bytemuck::cast_slice(&[fraction, 0., 0., 0.]),
+            usage: BufferUsages::UNIFORM,
+        });
+        self.deform.dispatch(
+            device,
+            encoder,
+            (vertices.size() / 32) as u32,
+            &[(0, &self.rest), (1, temperatures), (3, &vertices), (4, &settings)],
+        );
+        ResidentMesh {
+            node: self.node,
+            vertices,
+            epoch: 1,
+            instanced: false,
+        }
+    }
+
+    pub(super) fn tea_pool(device: &Device, node: NodeId, mesh: &Mesh) -> Self {
+        Self::new(device, node, mesh, "tea_pool")
+    }
+
+    pub(super) fn melt(
+        &self,
+        device: &Device,
+        encoder: &mut CommandEncoder,
+        candle: &Candle,
+        fraction: f32,
+    ) -> ResidentMesh {
+        let settings = wax_settings(device, candle, fraction);
+        self.sample(device, encoder, candle.wax(), &settings, None)
     }
 
     fn sample(
@@ -50,6 +96,14 @@ impl Surface {
             instanced: false,
         }
     }
+}
+
+fn wax_settings(device: &Device, candle: &Candle, fraction: f32) -> Buffer {
+    device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        label: Some("Wax interpolation"),
+        contents: bytemuck::cast_slice(&[fraction, PITCH, SIDE as f32, candle.column_mass()]),
+        usage: BufferUsages::UNIFORM,
+    })
 }
 
 fn stream(device: &Device, size: u64) -> Buffer {
@@ -95,11 +149,7 @@ impl Pool {
         candle: &Candle,
         fraction: f32,
     ) -> Vec<ResidentMesh> {
-        let settings = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Wax interpolation"),
-            contents: bytemuck::cast_slice(&[fraction, PITCH, SIDE as f32, candle.column_mass()]),
-            usage: BufferUsages::UNIFORM,
-        });
+        let settings = wax_settings(device, candle, fraction);
         let vertices = stream(device, u64::from(DROPS) * 32);
         let (old, new) = candle.drops();
         self.instances.dispatch(

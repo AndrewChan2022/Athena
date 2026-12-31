@@ -79,6 +79,11 @@ pub enum Bsdf {
     Emitter {
         radiance: [f32; 3],
     },
+    /// Peak two-sided radiance modulated by the linear surface color.
+    /// Resident streams may update colors within the static mesh bounds.
+    VertexEmitter {
+        radiance: [f32; 3],
+    },
     /// Symmetric thin sheet in air. Thickness variation follows local coordinates.
     ThinFilm {
         ior: f32,
@@ -298,10 +303,7 @@ impl PathTracer {
     fn emitter_weights(materials: &BTreeMap<NodeId, Bsdf>) -> BTreeMap<NodeId, f32> {
         let mut weights = BTreeMap::new();
         for (&id, material) in materials {
-            if let Bsdf::Emitter {
-                radiance,
-            } = material
-            {
+            if let Bsdf::Emitter { radiance } | Bsdf::VertexEmitter { radiance } = material {
                 weights.insert(id, radiance.iter().sum());
             }
         }
@@ -323,9 +325,10 @@ impl PathTracer {
                 Bsdf::Principled {
                     ior,
                 } => (0., ior),
-                Bsdf::Emitter {
-                    radiance,
-                } => {
+                Bsdf::Emitter { radiance } | Bsdf::VertexEmitter { radiance } => {
+                    if matches!(material, Bsdf::VertexEmitter { .. }) {
+                        params[0] = 1.;
+                    }
                     for value in radiance {
                         ensure!(value.is_finite() && value >= 0., "invalid emitted radiance");
                     }

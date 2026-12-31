@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 354" role="img" aria-labelledby="title desc">
+    <title id="title">Shared shear stress on a staggered grid</title>
+    <desc id="desc">Four cells share one xy edge in a top view. Two horizontal velocities sample changes in u along y. Two vertical velocities sample changes in v along x. The same stress updates both pairs with opposite signs.</desc>
+    <defs>
+        <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0 0L10 5 0 10Z" fill="#087c93"/>
+        </marker>
+    </defs>
+    <rect width="980" height="354" rx="18" fill="#f4f8fa"/>
+    <g font-family="Segoe UI, Helvetica, sans-serif" fill="#19384a" font-size="17">
+        <g transform="translate(96 48)">
+            <rect width="304" height="256" fill="#fff" stroke="#8da4b4" stroke-width="1.6"/>
+            <path d="M152 0V256M0 128H304" fill="none" stroke="#8da4b4" stroke-width="1.6"/>
+            <g text-anchor="middle" fill="#506879">
+                <text x="76" y="69">ν₃</text>
+                <text x="228" y="69">ν₄</text>
+                <text x="76" y="197">ν₁</text>
+                <text x="228" y="197">ν₂</text>
+            </g>
+            <g fill="#087c93">
+                <circle cx="152" cy="64" r="5"/>
+                <circle cx="152" cy="192" r="5"/>
+                <circle cx="76" cy="128" r="5"/>
+                <circle cx="228" cy="128" r="5"/>
+                <path d="M152 64h43M152 192h43M76 128v-35M228 128v-35" fill="none" stroke="#087c93" stroke-width="3.2" marker-end="url(#tip)"/>
+                <text x="163" y="46">u₊</text>
+                <text x="163" y="219">u₋</text>
+                <text x="40" y="113">v₋</text>
+                <text x="244" y="113">v₊</text>
+            </g>
+            <circle cx="152" cy="128" r="9" fill="#ce662a" stroke="white" stroke-width="2"/>
+            <path d="M161 129L288 157H342" fill="none" stroke="#ce662a" stroke-width="1.8"/>
+            <path d="M-36 256v-44m-5 6 5-6 5 6M-36 256H-5m-6-5 6 5-6 5" fill="none" stroke="#19384a" stroke-width="1.8"/>
+            <text x="-41" y="201">y</text>
+            <text x="-6" y="278">x</text>
+        </g>
+        <text x="461" y="54" font-size="14" letter-spacing="2" font-weight="700" fill="#087c93">TOP VIEW  /  MAC GRID</text>
+        <text x="461" y="95" font-size="26" font-weight="700">Four cells share one edge</text>
+        <text x="461" y="133">Average the four cell viscosities at the edge.</text>
+        <text x="461" y="161">Measure both velocity differences there.</text>
+        <text x="461" y="212" fill="#98411a" font-size="21" font-weight="600">One shear stress, two pairs of impulses</text>
+        <text x="461" y="252">The lower u face gains what the upper one loses.</text>
+        <text x="461" y="280">The same rule applies to the left and right v faces.</text>
+        <text x="461" y="316" font-size="16" fill="#506879">The edge runs perpendicular to the page.</text>
+    </g>
+</svg>

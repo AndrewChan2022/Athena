@@ -7,6 +7,7 @@ use crate::{
 };
 use wgpu::{Buffer, CommandEncoder, Device, Queue};
 
+pub(super) const VENT_RADIUS: f32 = 0.088;
 pub const SIDE: u32 = 47;
 pub const PITCH: f32 = 0.018;
 pub const DEPTH: u32 = 8;
@@ -93,6 +94,10 @@ pub struct Candle {
     pub(super) oxidation: f32,
     pub(super) soot_yield: f32,
     material: Material,
+    stripping_rate: f32,
+    pub(super) wake: [f32; 4],
+    evaporation_limit_mg_s: f32,
+    net_heat_mj_mg: f32,
     control: Buffer,
     state: Buffer,
     layer: Buffer,
@@ -181,7 +186,11 @@ impl Candle {
             oxidation: 26.,
             soot_yield: 1.,
             material,
-            control: storage(device, 32),
+            stripping_rate: 0.,
+            wake: [0.; 4],
+            evaporation_limit_mg_s: 2.1,
+            net_heat_mj_mg: 40000.,
+            control: storage(device, 44),
             state: upload(device, &[state]),
             layer: upload(device, &layer),
             prior: upload(device, &layer),
@@ -216,6 +225,11 @@ impl Candle {
         &self.gas.reaction
     }
 
+    /// Create the one-way combustion window for a 128³ candle domain.
+    pub fn flame_patch(&self, device: &Device) -> super::patch::Patch {
+        super::patch::Patch::new(device, self.gas.domain, self.center)
+    }
+
     pub fn wick(&self) -> &Buffer {
         &self.state
     }
@@ -238,6 +252,22 @@ impl Candle {
 
     pub fn wax(&self) -> (&Buffer, &Buffer) {
         (&self.prior, &self.layer)
+    }
+
+    /// Maximum hot-wick throughput and net chemical energy of the wax.
+    /// Finite inventory, temperature and wick erosion can reduce the actual rate.
+    pub fn set_fuel_properties(&mut self, limit_mg_s: f32, net_heat_kj_g: f32) {
+        assert!(limit_mg_s.is_finite() && limit_mg_s > 0.);
+        assert!((1000. * net_heat_kj_g).is_finite() && net_heat_kj_g > 0.);
+        self.evaporation_limit_mg_s = limit_mg_s;
+        self.net_heat_mj_mg = 1000. * net_heat_kj_g;
+    }
+
+    /// Draft-driven removal of condensate from hot pores, in inverse
+    /// seconds. Draws from the same finite reservoir as the cool plume.
+    pub fn set_stripping_rate(&mut self, rate: f32) {
+        assert!(rate.is_finite() && rate >= 0.);
+        self.stripping_rate = rate;
     }
 
     /// Permeability of the wick to residual condensate relative to
@@ -274,6 +304,18 @@ impl Candle {
         self.step_with_jet(device, queue, drive, None);
     }
 
+    /// Enable strain-dependent momentum diffusion and a spreading round
+    /// jet. Response is in inverse seconds, spread is radial growth per
+    /// axial distance and lift moves the axis above the moving wick tip.
+    /// A zero Smagorinsky coefficient restores the original inlet.
+    pub fn set_wake(&mut self, coefficient: f32, response: f32, spread: f32, lift: f32) {
+        assert!((0. ..=1.).contains(&coefficient));
+        assert!(response.is_finite() && response >= 0.);
+        assert!(spread.is_finite() && spread >= 0.);
+        assert!(lift.is_finite());
+        self.wake = [coefficient, response, spread, lift];
+    }
+
     /// Drive supplies the ambient flow. The wick and gas see the same
     /// peak speed on axis, with radial shear resolved on the gas grid.
     pub fn step_with_jet(&self, device: &Device, queue: &Queue, drive: Drive, jet: Option<Jet>) {
@@ -287,11 +329,14 @@ impl Candle {
             SIDE as f32,
             self.weight_sum,
             DEPTH as f32,
+            self.evaporation_limit_mg_s,
+            self.net_heat_mj_mg,
+            self.stripping_rate,
         ];
         queue.write_buffer(&self.control, 0, bytemuck::cast_slice(&control));
         let burner = Burner {
             center: self.center,
-            radius: 0.088,
+            radius: VENT_RADIUS,
             wind: drive.wind,
             fuel_rate: 0.,
             reaction_rate: self.reaction_rate,
@@ -357,6 +402,76 @@ impl Candle {
 mod tests {
     use super::*;
     use crate::compute::{download, headless};
+
+    #[test]
+    #[ignore = "requires compute adapter"]
+    fn spreading_jet_rolls_up_and_projects() {
+        let (device, queue, _) = pollster::block_on(headless()).unwrap();
+        let domain = Domain {
+            size: [48, 32, 32],
+            spacing: [0.025; 3],
+            dt: 1. / 192.,
+            confinement: 3.,
+            iterations: 31,
+        };
+        // Cold wick isolates momentum exchange from buoyancy.
+        let cold = Material {
+            wick_temperature_k: 293.,
+            ..Material::default()
+        };
+        let mut candle = Candle::new(&device, domain, [0.92, 0.4, 0.32], cold);
+        candle.set_wake(0.14, 27., 0.18, 0.08);
+        let air = Drive {
+            wind: [0.; 3],
+            oxygen: 1.,
+        };
+        for tick in 0..44 {
+            let mut jet = Jet {
+                velocity: [-3., 0., 0.],
+                radius: 0.08,
+            };
+            if tick >= 32 {
+                jet.velocity = [0.; 3];
+            }
+            candle.step_with_jet(&device, &queue, air, Some(jet));
+        }
+        let gas = download::<[f32; 8]>(&device, &queue, candle.gas(), 48 * 32 * 32);
+        let mut div = 0.;
+        let mut residual = 0.;
+        let mut positive = 0.0_f32;
+        let mut negative = 0.0_f32;
+        let mut inward = 0.0_f32;
+        let row = 48;
+        let plane = row * 32;
+        for z in 3..29 {
+            for y in 3..29 {
+                for x in 3..45 {
+                    let i = x + row * y + plane * z;
+                    let cell = gas[i];
+                    for value in cell {
+                        assert!(value.is_finite());
+                    }
+                    div += cell[3].powi(2);
+                    let flux = cell[0] - gas[i - 1][0] + cell[1] - gas[i - row][1]
+                        + cell[2] - gas[i - plane][2];
+                    residual += (flux / domain.spacing[0]).powi(2);
+                    if x < 34 && y == 16 {
+                        let curl = (gas[i + plane][0] - gas[i - plane][0]
+                            - gas[i + 1][2] + gas[i - 1][2]) / (2. * domain.spacing[0]);
+                        positive = positive.max(curl);
+                        negative = negative.min(curl);
+                        if z > 20 {
+                            inward = inward.max(-cell[2]);
+                        }
+                    }
+                }
+            }
+        }
+        println!("wake curl {negative}..{positive}, inward {inward}, divergence ratio {}", (residual / div).sqrt());
+        assert!(positive > 1. && negative < -1.);
+        assert!(inward > 0.01);
+        assert!(residual < div);
+    }
 
     #[test]
     #[ignore = "requires compute adapter"]

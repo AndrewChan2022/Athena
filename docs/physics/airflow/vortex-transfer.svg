@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 990 396" role="img" aria-labelledby="title desc">
+    <title id="title">How the wake and vortex particles exchange rotation</title>
+    <desc id="desc">The previous velocity moves particles. Their spin is compared with the provisional grid curl. The difference is spread to nearby cells, converted to a velocity correction and projected. Passive tracers sample the result without feeding it back.</desc>
+    <defs>
+        <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0 0L10 5 0 10Z" fill="#087c93"/>
+        </marker>
+        <pattern id="mesh" width="32" height="32" patternUnits="userSpaceOnUse">
+            <rect width="32" height="32" fill="none" stroke="#bbccd7" stroke-width="1.4"/>
+        </pattern>
+    </defs>
+    <rect width="990" height="396" rx="16" fill="#f4f8fa"/>
+    <g font-family="Segoe UI, Helvetica, sans-serif" fill="#19384a">
+        <g font-size="14" font-weight="700" fill="#087c93" letter-spacing="1.6">
+            <text x="38" y="40">01   TRANSPORT</text>
+            <text x="370" y="40">02   TRANSFER</text>
+            <text x="696" y="40">03   RECOVER VELOCITY</text>
+        </g>
+        <g transform="translate(40 64)">
+            <rect width="256" height="128" fill="url(#mesh)"/>
+            <path d="M12 95Q90 128 140 53T243 46" fill="none" stroke="#087c93" stroke-width="3" marker-end="url(#tip)"/>
+            <circle cx="39" cy="102" r="6" fill="white" stroke="#d26a31" stroke-width="3"/>
+            <circle cx="131" cy="65" r="6" fill="#d26a31"/>
+            <circle cx="210" cy="13" r="6" fill="#d26a31"/>
+            <path d="M39 96V72m-5 6 5-6 5 6M133 61l22-32m-8 3 8-3v9M214 16l34 16m-4-8 4 8-9 1" stroke="#ad4c1f" stroke-width="2.5" fill="none"/>
+        </g>
+        <g transform="translate(380 63)">
+            <rect x="25" y="9" width="162" height="110" stroke="#879dac" stroke-width="2" fill="#fff"/>
+            <path d="M80 85L25 9M80 85L187 9M80 85L25 119M80 85L187 119" stroke="#087c93" stroke-dasharray="4 3" stroke-width="2"/>
+            <g fill="#087c93">
+                <circle cx="25" cy="9" r="10"/>
+                <circle cx="187" cy="9" r="7"/>
+                <circle cx="25" cy="119" r="15"/>
+                <circle cx="187" cy="119" r="11"/>
+            </g>
+            <circle cx="80" cy="85" r="8" fill="#d26a31"/>
+            <text x="99" y="90" font-size="16">Δω</text>
+        </g>
+        <g transform="translate(704 64)">
+            <rect width="248" height="128" fill="url(#mesh)"/>
+            <g stroke="#087c93" stroke-width="3" fill="none" marker-end="url(#tip)">
+                <path d="M56 62Q72 6 154 23"/>
+                <path d="M169 29Q223 76 147 104"/>
+                <path d="M134 108Q73 118 56 77"/>
+            </g>
+            <circle cx="122" cy="66" r="6" fill="#d26a31"/>
+            <circle cx="122" cy="66" r="18" fill="none" stroke="#d26a31" stroke-width="2.5"/>
+        </g>
+        <g stroke="#087c93" stroke-width="2" fill="none" marker-end="url(#tip)">
+            <path d="M311 129h42"/>
+            <path d="M614 129h57"/>
+            <path d="M838 296v28Q838 336 823 336H171Q156 336 156 321V296"/>
+        </g>
+        <g font-size="20" font-weight="600">
+            <text x="38" y="234">Follow a vortex</text>
+            <text x="370" y="234">Share the difference</text>
+            <text x="696" y="234">Turn the flow</text>
+        </g>
+        <g font-size="16" fill="#486272">
+            <text x="38" y="261">Move with the old velocity.</text>
+            <text x="38" y="284">Stretch and tilt the spin vector.</text>
+            <text x="370" y="261">Subtract the grid spin and</text>
+            <text x="370" y="284">spread the remainder by weight.</text>
+            <text x="696" y="261">Solve for a vector potential.</text>
+            <text x="696" y="284">Add its curl, then project.</text>
+            <text x="495" y="367" text-anchor="middle" fill="#087c93">The projected velocity drives the next tick. Passive tracers only observe it.</text>
+        </g>
+    </g>
+</svg>

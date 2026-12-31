@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 348" role="img" aria-labelledby="title desc">
+    <title id="title">One coupled gas tick</title>
+    <desc id="desc">Two half-steps feed one global pressure solve. Its correction returns to all fine faces. Dye sees the parent response and mist samples the synchronized field.</desc>
+    <defs>
+        <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0 0L10 5L0 10Z" fill="#608291"/>
+        </marker>
+    </defs>
+    <rect width="1024" height="348" rx="18" fill="#f2f7f8"/>
+    <g font-family="Segoe UI, Arial, sans-serif" fill="#1b3546" font-size="16">
+        <text x="30" y="38" font-size="21" font-weight="bold">ONE WAKE TICK</text>
+        <text x="997" y="38" text-anchor="end">192 Hz pressure synchronization   /   384 Hz fine transport</text>
+        <g fill="#d2e5f6" stroke="#6f99b6">
+            <rect x="28" y="70" width="201" height="87" rx="11"/>
+            <rect x="476" y="70" width="272" height="87" rx="11"/>
+            <rect x="814" y="70" width="181" height="87" rx="11"/>
+        </g>
+        <g fill="#ceeee9" stroke="#469e99">
+            <rect x="28" y="218" width="201" height="90" rx="11"/>
+            <rect x="265" y="218" width="170" height="90" rx="11"/>
+            <rect x="476" y="218" width="272" height="90" rx="11"/>
+            <rect x="814" y="218" width="181" height="90" rx="11"/>
+        </g>
+        <g fill="none" stroke="#608291" stroke-width="2.3" marker-end="url(#tip)">
+            <path d="M128 157V213"/>
+            <path d="M229 262H260"/>
+            <path d="M349 218V114H471"/>
+            <path d="M748 114H809"/>
+            <path d="M612 157V213"/>
+            <path d="M748 262H809"/>
+        </g>
+        <g text-anchor="middle" font-weight="bold">
+            <text x="128" y="109">Parent predictor</text>
+            <text x="612" y="109">Global pressure solve</text>
+            <text x="904" y="109">Passive dye</text>
+            <text x="128" y="256">Fine transport × 2</text>
+            <text x="350" y="256">Fine pressure</text>
+            <text x="612" y="256">Correct the fine faces</text>
+            <text x="904" y="256">Aerosol</text>
+        </g>
+        <g text-anchor="middle" fill="#3b5969">
+            <text x="128" y="133">Jet, LES, vortices</text>
+            <text x="612" y="133">Cut faces and multigrid PCG</text>
+            <text x="904" y="133">Parent velocity</text>
+            <text x="128" y="282">Old to new atlas</text>
+            <text x="350" y="282">Six sweeps</text>
+            <text x="612" y="282">Lift and balance each octet</text>
+            <text x="904" y="282">Finest valid field</text>
+            <text x="350" y="99">Return flux</text>
+            <text x="702" y="194">Return velocity</text>
+        </g>
+    </g>
+</svg>

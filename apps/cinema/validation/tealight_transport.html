@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Athena · Where does the upper curl go?</title>
+<style>
+body{margin:auto;max-width:1220px;padding:25px 4vw;background:#0b1421;color:#e8f2ff;font:16px/1.45 system-ui,sans-serif}
+small,b,a{color:#74e1cf} h1{font-weight:550;margin:5px 0;font-size:clamp(22px,3.1vw,40px)}
+p,footer{color:#adc2da;margin-top:5px}nav,section{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+nav{margin:24px 0 18px;padding:14px 16px;background:#162439;border-radius:10px}
+button{background:#89e7d2;color:#0b1421;border:0;padding:8px 18px;font-weight:bold;border-radius:5px}
+input{flex:1;accent-color:#89e7d2;min-width:150px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr));gap:14px}
+article{border:1px solid #2d4157;background:#121f30;border-radius:9px;overflow:hidden}
+h3{font-size:16px;margin:10px 14px}canvas{width:100%;display:block;background:#080f19}
+article p{margin:9px 14px;font-size:13px}section{padding:20px 0}footer{font-size:13px}
+strong{color:#ffcb87}output{min-width:88px}
+</style>
+<small>ATHENA &nbsp; / &nbsp; IMPULSE + PRISM RT &nbsp; / &nbsp; PHASE_LABEL</small>
+<h1>Where does the upper curl go?</h1>
+<p>Each panel covers the same 280 × 134 pixels. The dashed line marks the bottom of the upper window.</p>
+<nav><button id="toggle">Play</button><input aria-label="Simulation frame" type="range" min="68" max="95" value="95" id="time"><output id="stamp"></output></nav>
+<main>
+<article><h3>01 &nbsp; Rotating gas</h3><canvas></canvas><p>Signed swirl in a central slice. Teal rotates counterclockwise in XZ. Amber rotates clockwise. Tails cover up to five frames.</p></article>
+<article><h3>02 &nbsp; All airborne marker mass</h3><canvas></canvas><p>Projected mass before condensation weighting. Pixel brightness encodes the summed mass of all markers there.</p></article>
+<article><h3>03 &nbsp; Condensed mass</h3><canvas></canvas><p>Same positions and color scale as panel 02. Mass is multiplied by each marker’s liquid fraction.</p></article>
+<article><h3>04 &nbsp; Optical depth · dispersion off</h3><canvas></canvas><p>CONTROL_LABEL</p></article>
+<article><h3>05 &nbsp; Optical depth · dispersion on</h3><canvas></canvas><p>Production setting. The two optical panels use the same square-root scale, clipped at τ = 0.4.</p></article>
+<article><h3>06 &nbsp; Visible smoke · blue &gt; 16</h3><canvas></canvas><p><b>Athena only</b> &nbsp; <strong>Camera only</strong> &nbsp; White shows overlap. Compare the shape above the dashed line.</p></article>
+</main>
+<section id="stats"></section>
+<footer>Panels 01–05 sample the simulation at a tick boundary. Panel 06 compares decoded playback with synchronized footage. Smoke masks are a visibility proxy. Mass panels use a square-root scale clipped at 6 × 10⁻⁸ solver mass units per pixel.<br>Camera measurements derived from <a href="https://commons.wikimedia.org/wiki/File:028_Lighting_and_blowing_of_a_candle_%28normal_speed%29_Video_by_Giles_Laurent.webm">Giles Laurent’s candle video</a> under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The derived masks and any labeled blue-channel crops are shared under the same license.</footer>
+<script>
+const data = DATA_JSON;
+const time = document.querySelector('#time');
+const toggle = document.querySelector('#toggle');
+const panels = Array.from(document.querySelectorAll('canvas'), canvas => {
+    canvas.width = 280;
+    canvas.height = 134;
+    return canvas.getContext('2d');
+});
+const colors = [[8,15,25],[255,193,116],[88,230,199],[255,255,255]];
+const overlay = document.createElement('input');
+const bandPlots = [];
+if (data.folds) {
+    const tools = document.createElement('section');
+    const label = document.createElement('label');
+    overlay.type = 'checkbox';
+    overlay.style.minWidth = 'auto';
+    overlay.checked = true;
+    label.append(overlay, ' Show distinct bands in each image column');
+    tools.append(label);
+    const plots = document.createElement('main');
+    for (const title of ['Athena', 'Camera']) {
+        const panel = document.createElement('article');
+        const caption = document.createElement('h3');
+        caption.textContent = title + ' · decoded blue channel';
+        const canvas = document.createElement('canvas');
+        canvas.width = 280;
+        canvas.height = 134;
+        const summary = document.createElement('p');
+        panel.append(caption, canvas, summary);
+        plots.append(panel);
+        bandPlots.push({ctx: canvas.getContext('2d'), summary});
+    }
+    const note = document.createElement('p');
+    note.textContent = 'Both crops use the same display gain. Dots mark peaks above 16 with a drop of at least 5 on both sides after smoothing. Distinct bands in projection can overlap in depth.';
+    document.querySelector('#stats').after(tools, plots, note);
+    overlay.addEventListener('change', draw);
+}
+function drawBands(samples) {
+    samples.forEach((sample, index) => {
+        const {ctx, summary} = bandPlots[index];
+        const signal = atob(sample.signal);
+        const img = ctx.createImageData(280, 134);
+        for (let p = 0; p < signal.length; p++) {
+            const value = Math.min(255, 3 * signal.charCodeAt(p));
+            img.data.set([value, value, value, 255], 4 * p);
+        }
+        ctx.putImageData(img, 0, 0);
+        if (overlay.checked) {
+            ctx.fillStyle = index === 0 ? '#30ffe0' : '#ffb141';
+            for (const p of sample.points) {
+                ctx.fillRect(p % 280, Math.floor(p / 280), 1, 1);
+            }
+        }
+        summary.textContent = sample.two + ' columns with two or more bands · ' + sample.three + ' with three or more';
+    });
+}
+function draw() {
+    const frame = Number(time.value);
+    const i = frame - 68;
+    document.querySelector('#stamp').textContent = 'Frame ' + frame;
+    const gas = panels[0];
+    gas.clearRect(0,0,280,134);
+    for (const trace of data.tracks) {
+        const path = trace.filter(p => {
+            return p[0] <= frame && p[0] > frame - 5;
+        });
+        const p = path.at(-1);
+        if (!p || p[0] !== frame) {
+            continue;
+        }
+        gas.strokeStyle = p[3] > 0 ? '#58e6c7' : '#ffc174';
+        gas.beginPath();
+        for (const q of path) {
+            gas.lineTo(q[1], q[2]);
+        }
+        gas.stroke();
+        gas.beginPath();
+        gas.arc(p[1], p[2], Math.min(8, 1.5 + Math.abs(p[3])/5), 0, Math.PI*2);
+        gas.stroke();
+    }
+    data.planes[i].forEach((encoded, index) => {
+        const bytes = atob(encoded);
+        const ctx = panels[index + 1];
+        const img = ctx.createImageData(280,134);
+        for (let j = 0; j < bytes.length; j++) {
+            const v = bytes.charCodeAt(j);
+            const rgb = index === 4 ? colors[v] : [8 + 0.6*v, 15 + 0.91*v, 25 + 0.8*v];
+            img.data.set(rgb, j*4);
+            img.data[j*4+3] = 255;
+        }
+        ctx.putImageData(img,0,0);
+    });
+    for (const ctx of panels) {
+        ctx.save();
+        ctx.strokeStyle = '#b1c6e266';
+        ctx.setLineDash([3,5]);
+        ctx.beginPath();
+        ctx.moveTo(0,80.5);
+        ctx.lineTo(280,80.5);
+        ctx.stroke();
+        ctx.restore();
+    }
+    if (data.folds) {
+        drawBands(data.folds[i]);
+    }
+    const m = data.masks[i];
+    document.querySelector('#stats').textContent = 'Upper window    ·    Athena ' + m.visible + ' px    /    Camera ' + m.reference + ' px    /    Shared ' + (m.reference - m.missed) + ' px    /    Rotating cores ' + data.history[i].upper_cores;
+}
+let timer = null;
+time.addEventListener('input', draw);
+toggle.addEventListener('click', () => {
+    if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+        toggle.textContent = 'Play';
+    } else {
+        timer = setInterval(() => {
+            time.value = Number(time.value) === 95 ? 68 : Number(time.value) + 1;
+            draw();
+        }, 167);
+        toggle.textContent = 'Pause';
+    }
+});
+draw();
+</script>
+</html>

@@ -223,6 +223,102 @@ fn thin_film_matches_airy_transmission() -> Result<()> {
 
 #[test]
 #[ignore = "requires Vulkan ray queries"]
+fn resident_smoke_splits_ballistic_and_scattered_light() -> Result<()> {
+    use athena_prism::raytracing::path::{
+        Rectangle, ResidentSample, ResidentVolume, SampleSequence, Sampling, SceneSample,
+    };
+    use wgpu::util::DeviceExt;
+
+    let gpu = pollster::block_on(Headless::open_rt())?;
+    let mut scene = Scene::default();
+    let mut geometry = Surface::default();
+    plane(&mut geometry, 0., 4., true);
+    let mesh = scene.add_mesh(geometry.finish());
+    scene.add(
+        "off camera",
+        Some(mesh),
+        None,
+        DMat4::from_translation(DVec3::X * 20.),
+        Material::paint([255; 3]),
+    );
+    // Half of the camera rays terminate on a white panel and the rest
+    // see white sky. Both light strategies must use complementary MIS.
+    let lighting = Lighting {
+        environment: Environment::new([1, 1], vec![[1.; 3]])?,
+        lights: vec![Rectangle {
+            center: DVec3::new(-2., 1.5, 0.),
+            u: Vec3::X * 4.,
+            v: Vec3::Z * 4.,
+            radiance: Vec3::ONE,
+        }],
+        ..Default::default()
+    };
+    let mut tracer = PathTracer::new(&gpu.device, &gpu.queue, lighting.clone())?;
+    tracer.set_sequence(SampleSequence::Halton)?;
+    tracer.set_sampling(Some(Sampling::Fixed))?;
+    let rate = 0.16_f32;
+    for scattering in [0., rate] {
+        let cells = [
+            [0., 0., 0., rate],
+            [rate, 0., 0., 0.],
+            [0., rate, 0., 0.],
+            [scattering, scattering, scattering, rate * 0.68],
+            [0.; 4],
+        ];
+        let buffer = gpu.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("homogeneous resident smoke"),
+            contents: bytemuck::cast_slice(&cells),
+            usage: wgpu::BufferUsages::STORAGE,
+        });
+        let samples = if scattering == 0. {
+            1
+        } else {
+            128
+        };
+        tracer.render_resident_exposure(
+            [48, 48],
+            Settings::default(),
+            samples,
+            Shutter::from_angle(0., 24., 0., 1)?,
+            |_| {
+                Ok(ResidentSample {
+                    sample: SceneSample {
+                        scene: scene.clone(),
+                        view: view(),
+                        lighting: lighting.clone(),
+                        lens: None,
+                        volume: None,
+                    },
+                    volume: Some(ResidentVolume {
+                        min: DVec3::new(-2., -0.5, -2.),
+                        max: DVec3::new(2., 0.5, 2.),
+                        size: [1; 3],
+                        buffer: buffer.clone(),
+                        albedo: [0.; 3],
+                    }),
+                    meshes: Vec::new(),
+                })
+            },
+        )?;
+        let pixels = tracer.read_linear()?;
+        let mut total = 0.;
+        for pixel in &pixels {
+            if scattering == 0. {
+                assert!((pixel[0] - (-rate).exp()).abs() < 2e-5, "{pixel:?}");
+            }
+            total += f64::from(pixel[0]);
+        }
+        let mean = total / pixels.len() as f64;
+        println!("Scattering {scattering} mean {mean}");
+        if scattering > 0. {
+            assert!((mean - 1.).abs() < 0.004);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Vulkan ray queries"]
 fn volume_transmission_emission_and_scattering() -> Result<()> {
     let gpu = pollster::block_on(Headless::open_rt())?;
     let mut scene = Scene::default();

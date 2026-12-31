@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 498" role="img" aria-labelledby="title desc">
+<title id="title">Gas tracer front and visible smoke</title>
+<desc id="desc">The horizontal axis is frame number. Downward movement indicates leftward travel. The camera trace changes abruptly as different parts of the plume become visible.</desc>
+<rect width="980" height="498" fill="#f4f8fa" rx="16"/>
+<g font-family="Segoe UI, Helvetica, sans-serif" font-size="15" fill="#274253">
+<text x="30" y="38" font-size="22" font-weight="bold">Visible smoke and projected tracer position</text>
+<text x="950" y="37" text-anchor="end">24 fps   /   768 × 432</text>
+<path d="M82 126.8h837" stroke="#dae2e7" stroke-dasharray="5 3"/>
+<text x="67" y="131.8" text-anchor="end">400</text>
+<path d="M82 173.8h837" stroke="#dae2e7" stroke-dasharray="5 3"/>
+<text x="67" y="178.8" text-anchor="end">350</text>
+<path d="M82 239.6h837" stroke="#8a9eab" stroke-dasharray="5 3"/>
+<text x="67" y="244.6" text-anchor="end">280</text>
+<path d="M82 267.79999999999995h837" stroke="#8a9eab" stroke-dasharray="5 3"/>
+<text x="67" y="272.79999999999995" text-anchor="end">250</text>
+<path d="M82 314.79999999999995h837" stroke="#dae2e7" stroke-dasharray="5 3"/>
+<text x="67" y="319.79999999999995" text-anchor="end">200</text>
+<path d="M82 361.79999999999995h837" stroke="#dae2e7" stroke-dasharray="5 3"/>
+<text x="67" y="366.79999999999995" text-anchor="end">150</text>
+<path d="M82 408.79999999999995h837" stroke="#dae2e7" stroke-dasharray="5 3"/>
+<text x="67" y="413.79999999999995" text-anchor="end">100</text>
+<text x="82" y="439" text-anchor="middle">68</text>
+<text x="175" y="439" text-anchor="middle">71</text>
+<text x="268" y="439" text-anchor="middle">74</text>
+<text x="361" y="439" text-anchor="middle">77</text>
+<text x="454" y="439" text-anchor="middle">80</text>
+<text x="547" y="439" text-anchor="middle">83</text>
+<text x="640" y="439" text-anchor="middle">86</text>
+<text x="733" y="439" text-anchor="middle">89</text>
+<text x="826" y="439" text-anchor="middle">92</text>
+<text x="919" y="439" text-anchor="middle">95</text>
+<circle cx="37" cy="76" r="5" fill="#ac571b"/>
+<text x="51" y="81">Camera smoke</text>
+<polyline points="82,252.76 113,241.48 144,200.12 175,207.64 206,224.56 237,190.72 268,178.50 299,196.36 330,211.40 361,221.74 392,247.12 423,187.90 454,264.98 485,330.78 516,298.82 547,227.38 578,262.16 609,318.56 640,290.36 671,277.20 702,271.56 733,312.92 764,335.48 795,393.76 826,204.82 857,233.96 888,247.12 919,299.76" stroke="#ac571b" fill="none" stroke-linejoin="round" stroke-width="2.8"/>
+<circle cx="82" cy="252.76" r="3.3" fill="#ac571b"/>
+<circle cx="113" cy="241.48" r="3.3" fill="#ac571b"/>
+<circle cx="144" cy="200.12" r="3.3" fill="#ac571b"/>
+<circle cx="175" cy="207.64" r="3.3" fill="#ac571b"/>
+<circle cx="206" cy="224.56" r="3.3" fill="#ac571b"/>
+<circle cx="237" cy="190.72" r="3.3" fill="#ac571b"/>
+<circle cx="268" cy="178.5" r="3.3" fill="#ac571b"/>
+<circle cx="299" cy="196.36" r="3.3" fill="#ac571b"/>
+<circle cx="330" cy="211.39999999999998" r="3.3" fill="#ac571b"/>
+<circle cx="361" cy="221.74" r="3.3" fill="#ac571b"/>
+<circle cx="392" cy="247.12" r="3.3" fill="#ac571b"/>
+<circle cx="423" cy="187.89999999999998" r="3.3" fill="#ac571b"/>
+<circle cx="454" cy="264.98" r="3.3" fill="#ac571b"/>
+<circle cx="485" cy="330.78" r="3.3" fill="#ac571b"/>
+<circle cx="516" cy="298.82" r="3.3" fill="#ac571b"/>
+<circle cx="547" cy="227.38" r="3.3" fill="#ac571b"/>
+<circle cx="578" cy="262.15999999999997" r="3.3" fill="#ac571b"/>
+<circle cx="609" cy="318.56" r="3.3" fill="#ac571b"/>
+<circle cx="640" cy="290.36" r="3.3" fill="#ac571b"/>
+<circle cx="671" cy="277.2" r="3.3" fill="#ac571b"/>
+<circle cx="702" cy="271.56" r="3.3" fill="#ac571b"/>
+<circle cx="733" cy="312.91999999999996" r="3.3" fill="#ac571b"/>
+<circle cx="764" cy="335.48" r="3.3" fill="#ac571b"/>
+<circle cx="795" cy="393.76" r="3.3" fill="#ac571b"/>
+<circle cx="826" cy="204.82" r="3.3" fill="#ac571b"/>
+<circle cx="857" cy="233.95999999999998" r="3.3" fill="#ac571b"/>
+<circle cx="888" cy="247.12" r="3.3" fill="#ac571b"/>
+<circle cx="919" cy="299.76" r="3.3" fill="#ac571b"/>
+<circle cx="337" cy="76" r="5" fill="#087d8a"/>
+<text x="351" y="81">40F smoke</text>
+<polyline points="82,161.58 113,165.34 144,170.98 175,177.56 206,184.14 237,189.78 268,197.30 299,203.88 330,210.46 361,217.04 392,217.04 423,217.04 454,229.26 485,242.42 516,252.76 547,262.16 578,269.68 609,274.38 640,279.08 671,282.84 702,288.48 733,294.12 764,299.76 795,304.46 826,311.04 857,316.68 888,264.04 919,271.56" stroke="#087d8a" fill="none" stroke-linejoin="round" stroke-width="2.8"/>
+<circle cx="82" cy="161.57999999999998" r="3.3" fill="#087d8a"/>
+<circle cx="113" cy="165.34" r="3.3" fill="#087d8a"/>
+<circle cx="144" cy="170.98" r="3.3" fill="#087d8a"/>
+<circle cx="175" cy="177.56" r="3.3" fill="#087d8a"/>
+<circle cx="206" cy="184.14" r="3.3" fill="#087d8a"/>
+<circle cx="237" cy="189.78" r="3.3" fill="#087d8a"/>
+<circle cx="268" cy="197.3" r="3.3" fill="#087d8a"/>
+<circle cx="299" cy="203.88" r="3.3" fill="#087d8a"/>
+<circle cx="330" cy="210.45999999999998" r="3.3" fill="#087d8a"/>
+<circle cx="361" cy="217.04" r="3.3" fill="#087d8a"/>
+<circle cx="392" cy="217.04" r="3.3" fill="#087d8a"/>
+<circle cx="423" cy="217.04" r="3.3" fill="#087d8a"/>
+<circle cx="454" cy="229.26" r="3.3" fill="#087d8a"/>
+<circle cx="485" cy="242.42" r="3.3" fill="#087d8a"/>
+<circle cx="516" cy="252.76" r="3.3" fill="#087d8a"/>
+<circle cx="547" cy="262.15999999999997" r="3.3" fill="#087d8a"/>
+<circle cx="578" cy="269.67999999999995" r="3.3" fill="#087d8a"/>
+<circle cx="609" cy="274.38" r="3.3" fill="#087d8a"/>
+<circle cx="640" cy="279.08" r="3.3" fill="#087d8a"/>
+<circle cx="671" cy="282.84000000000003" r="3.3" fill="#087d8a"/>
+<circle cx="702" cy="288.48" r="3.3" fill="#087d8a"/>
+<circle cx="733" cy="294.12" r="3.3" fill="#087d8a"/>
+<circle cx="764" cy="299.76" r="3.3" fill="#087d8a"/>
+<circle cx="795" cy="304.46" r="3.3" fill="#087d8a"/>
+<circle cx="826" cy="311.03999999999996" r="3.3" fill="#087d8a"/>
+<circle cx="857" cy="316.67999999999995" r="3.3" fill="#087d8a"/>
+<circle cx="888" cy="264.03999999999996" r="3.3" fill="#087d8a"/>
+<circle cx="919" cy="271.56" r="3.3" fill="#087d8a"/>
+<circle cx="637" cy="76" r="5" fill="#5f49ae"/>
+<text x="651" y="81">40F tracers</text>
+<polyline points="82,126.68 113,143.12 144,156.92 175,168.24 206,177.30 237,185.05 268,192.65 299,200.47 330,209.65 361,219.86 392,231.00 423,241.18 454,250.54 485,259.11 516,266.85 547,273.92 578,279.81 609,284.80 640,289.56 671,294.27 702,299.68 733,306.55 764,314.77 795,324.64 826,336.02 857,348.44 888,361.17 919,373.34" stroke="#5f49ae" fill="none" stroke-linejoin="round" stroke-width="2.8"/>
+<circle cx="82" cy="126.6778" r="3.3" fill="#5f49ae"/>
+<circle cx="113" cy="143.1184" r="3.3" fill="#5f49ae"/>
+<circle cx="144" cy="156.9223" r="3.3" fill="#5f49ae"/>
+<circle cx="175" cy="168.2352" r="3.3" fill="#5f49ae"/>
+<circle cx="206" cy="177.29680000000002" r="3.3" fill="#5f49ae"/>
+<circle cx="237" cy="185.04709999999997" r="3.3" fill="#5f49ae"/>
+<circle cx="268" cy="192.65358" r="3.3" fill="#5f49ae"/>
+<circle cx="299" cy="200.47438" r="3.3" fill="#5f49ae"/>
+<circle cx="330" cy="209.65254000000002" r="3.3" fill="#5f49ae"/>
+<circle cx="361" cy="219.8553" r="3.3" fill="#5f49ae"/>
+<circle cx="392" cy="231.00464" r="3.3" fill="#5f49ae"/>
+<circle cx="423" cy="241.17731999999998" r="3.3" fill="#5f49ae"/>
+<circle cx="454" cy="250.53971999999996" r="3.3" fill="#5f49ae"/>
+<circle cx="485" cy="259.10876" r="3.3" fill="#5f49ae"/>
+<circle cx="516" cy="266.84684" r="3.3" fill="#5f49ae"/>
+<circle cx="547" cy="273.92128" r="3.3" fill="#5f49ae"/>
+<circle cx="578" cy="279.80568" r="3.3" fill="#5f49ae"/>
+<circle cx="609" cy="284.7999" r="3.3" fill="#5f49ae"/>
+<circle cx="640" cy="289.55536" r="3.3" fill="#5f49ae"/>
+<circle cx="671" cy="294.2704" r="3.3" fill="#5f49ae"/>
+<circle cx="702" cy="299.68197999999995" r="3.3" fill="#5f49ae"/>
+<circle cx="733" cy="306.55244" r="3.3" fill="#5f49ae"/>
+<circle cx="764" cy="314.77085999999997" r="3.3" fill="#5f49ae"/>
+<circle cx="795" cy="324.63898" r="3.3" fill="#5f49ae"/>
+<circle cx="826" cy="336.01768" r="3.3" fill="#5f49ae"/>
+<circle cx="857" cy="348.44354" r="3.3" fill="#5f49ae"/>
+<circle cx="888" cy="361.16549999999995" r="3.3" fill="#5f49ae"/>
+<circle cx="919" cy="373.33849999999995" r="3.3" fill="#5f49ae"/>
+<text x="30" y="477">Horizontal axis · frame number</text>
+<text x="945" y="477" text-anchor="end">Vertical axis · X coordinate in pixels. Lower on chart means farther left.</text>
+</g></svg>

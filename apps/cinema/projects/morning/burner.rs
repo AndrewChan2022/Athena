@@ -17,8 +17,19 @@ pub(super) struct Candle {
     gas: Simulation,
     previous: Buffer,
     flame: Flame,
+    airflow: [f32; 5],
+    mist_extinction: f32,
+    rebound: f32,
+    jet_offsets: [f32; 2],
+    calibration: Option<super::tealight::calibration::Calibration>,
+    circulation: [f32; 6],
+    pub(super) embers: Option<super::tealight::Wick>,
+    pub(super) meniscus: Option<super::pool::Surface>,
+    front: Option<athena::rt::volume::FlameFront>,
+    patch: Option<impulse_fields::combustion::patch::Patch>,
     mist: Option<athena::rt::volume::Mist>,
     tick: u32,
+    pub(super) diagnostic_bytes: u64,
 }
 
 enum Simulation {
@@ -130,6 +141,13 @@ impl Candle {
     pub(super) fn tea_light(gpu: &Headless) -> Result<Self> {
         let gas = super::tealight::gas(&gpu.device, coupled_domain());
         let mut candle = Self::build(gpu, Simulation::Wax(gas, None))?;
+        candle.circulation = super::tealight::circulation()?;
+        candle.airflow = super::tealight::airflow()?;
+        candle.rebound = super::tealight::rebound()?;
+        candle.jet_offsets = super::tealight::jet_timing()?;
+        candle.calibration = super::tealight::calibration::Calibration::load()?;
+        candle.mist_extinction = super::tealight::optical_extinction()?;
+        candle.front = Some(athena::rt::volume::FlameFront::new(&gpu.device)?);
         super::tealight::calibrate(&mut candle.flame)?;
         Ok(candle)
     }
@@ -148,8 +166,19 @@ impl Candle {
             }),
             gas,
             flame,
+            airflow: [0.; 5],
+            rebound: 1.,
+            jet_offsets: [0.; 2],
+            calibration: None,
+            mist_extinction: super::tealight::EXTINCTION,
+            circulation: [0.; 6],
+            embers: None,
+            meniscus: None,
+            front: None,
+            patch: None,
             mist: None,
             tick: 0,
+            diagnostic_bytes: 0,
         })
     }
 
@@ -159,7 +188,7 @@ impl Candle {
         seconds: f32,
     ) -> Result<(ResidentVolume, Vec<ResidentMesh>)> {
         let (hz, warmup) = match self.gas {
-            Simulation::Wax(_, None) => (COUPLED_STEPS as f32, 144.),
+            Simulation::Wax(_, None) => (COUPLED_STEPS as f32, 288.),
             Simulation::Wax(_, Some(_)) => (COUPLED_STEPS as f32, 24.),
             Simulation::Burner(_) => (STEPS as f32, 80.),
         };
@@ -180,9 +209,16 @@ impl Candle {
                 }
             }
             self.tick = 0;
+            if let Some(calibration) = &mut self.calibration {
+                calibration.reset();
+            }
+            self.patch = None;
             self.mist = None;
         }
         if matches!(self.gas, Simulation::Wax(_, None)) && self.mist.is_none() {
+            if let Simulation::Wax(candle, _) = &self.gas {
+                self.patch = Some(candle.flame_patch(device));
+            }
             self.mist = Some(super::tealight::mist(device, 1. / hz)?);
         }
         while self.tick < end {
@@ -205,18 +241,82 @@ impl Candle {
                 Simulation::Wax(candle, pool) => {
                     let (mut air, mut jet) = coupled_wind(t);
                     if pool.is_none() {
-                        (air, jet) = super::tealight::draught(t, air, jet);
-                        candle.set_vent_scale(super::tealight::permeability(air, jet));
+                        (air, jet) = super::tealight::draught(
+                            t, air, jet, self.airflow, self.rebound, self.jet_offsets,
+                        );
+                        let (vent, wake) = if let Some(calibration) = &mut self.calibration {
+                            let elapsed = t - (3.51 + self.jet_offsets[1]);
+                            calibration.couple(elapsed, 1. / hz, &mut air, &mut jet)
+                        } else {
+                            let stripping = (-((t - 3.83) / 0.103).powi(2)).exp();
+                            let permeability = super::tealight::permeability(air, jet);
+                            (permeability * (1. + 4.56 * stripping), [0.115, 45., 0.2, 0.077])
+                        };
+                        candle.set_vent_scale(vent);
+                        let draft = super::tealight::crosswind(t)[0];
+                        if t >= super::tealight::WAKE_START {
+                            candle.set_wake(wake[0], wake[1], wake[2], wake[3]);
+                        }
+                        candle.set_stripping_rate(0.016 * draft * draft);
                     }
                     candle.step_with_jet(device, &gpu.queue, air, Some(jet));
+                    if let Some(patch) = &mut self.patch {
+                        let mut cmd = device.create_command_encoder(&Default::default());
+                        let speed = (air.wind[0] + jet.velocity[0]).hypot(air.wind[1] + jet.velocity[1]);
+                        patch.advance(device, &mut cmd, candle, speed, super::tealight::crosswind(t));
+                        // This shot has one blowout and no relight. Retire the local
+                        // solve only after both states have stopped burning.
+                        if patch.quenched() {
+                            self.patch = None;
+                        }
+                        gpu.queue.submit([cmd.finish()]);
+                    }
+                    if let Some(embers) = &self.embers {
+                        let exposure = self.patch.as_ref().map_or(1., |patch| {
+                            1. - patch.excitation(1.)
+                        });
+                        embers.advance(gpu, candle, 1. / hz, exposure, self.tick == 0);
+                    }
                     // Begin tracking before the gust can release any aerosol.
                     // Keep the marker clock on fixed steps, including seeks.
                     if pool.is_none() && t >= super::tealight::PRE_ROLL {
                         if let Some(mist) = &mut self.mist {
                             let start = (warmup + hz * super::tealight::PRE_ROLL) as u32;
                             let mut cmd = device.create_command_encoder(&Default::default());
+                            let mut rolls = super::tealight::rolls(t, self.circulation);
+                            if let Some(calibration) = &self.calibration {
+                                mist.wake_mut().set_plume(calibration.plume());
+                                mist.set_sheet(calibration.sheet())?;
+                                calibration.shed(t - (3.51 + self.jet_offsets[1]), &mut rolls);
+                            }
+                            mist.set_wake_rolls(rolls);
+                            mist.set_vent(0.595 * super::tealight::crosswind(t)[0], 0.047)?;
                             mist.advance(device, &mut cmd, candle.gas(), candle.wick(), self.tick - start)?;
                             gpu.queue.submit([cmd.finish()]);
+                            let step = self.tick - start;
+                            let stride = COUPLED_STEPS / 24;
+                            if (step + 1).is_multiple_of(stride) {
+                                let frame = (step + 1) / stride + 60;
+                                if (68..96).contains(&frame) {
+                                    use super::tealight::transport;
+                                    if let Some(path) = std::env::var_os(transport::PATH) {
+                                        self.diagnostic_bytes += transport::capture(
+                                            std::path::Path::new(&path),
+                                            mist,
+                                            gpu,
+                                            frame,
+                                            self.mist_extinction,
+                                            candle.wick(),
+                                        )?;
+                                    }
+                                }
+                            }
+                            if std::env::var_os("ATHENA_TEA_TRACERS").is_some()
+                                && step.is_multiple_of(COUPLED_STEPS / 24)
+                            {
+                                let frame = step / (COUPLED_STEPS / 24) + 60;
+                                self.diagnostic_bytes += super::tealight::trace_report(mist, gpu, frame);
+                            }
                         }
                     }
                 }
@@ -224,6 +324,26 @@ impl Candle {
             self.tick += 1;
         }
         let mut encoder = device.create_command_encoder(&Default::default());
+        let mut meshes = Vec::new();
+        if let (Simulation::Wax(candle, None), Some(wax)) = (&self.gas, &self.meniscus) {
+            meshes.push(wax.melt(device, &mut encoder, candle, time.fract()));
+            if let Some(embers) = &self.embers {
+                meshes.push(embers.sample(device, &mut encoder, time.fract()));
+            }
+        }
+        if let (Some(front), Some(patch)) = (&self.front, &self.patch) {
+            let hot = front.encode(
+                device,
+                &mut encoder,
+                patch,
+                time.fract(),
+                super::tealight::origin(),
+                super::tealight::SCALE,
+                super::tealight::METERS_PER_UNIT,
+            )?;
+            gpu.queue.submit([encoder.finish()]);
+            return Ok((hot, meshes));
+        }
         let reaction = match &self.gas {
             Simulation::Wax(candle, _) => Some(candle.reaction()),
             Simulation::Burner(_) => None,
@@ -242,13 +362,13 @@ impl Candle {
                 &mut encoder,
                 result,
                 time.fract(),
-                super::tealight::EXTINCTION,
+                self.mist_extinction,
             )?,
             None => result,
         };
         let mesh = match &self.gas {
             Simulation::Burner(_) => Vec::new(),
-            Simulation::Wax(_, None) => Vec::new(),
+            Simulation::Wax(_, None) => meshes,
             Simulation::Wax(candle, Some(pool)) => pool.encode(device, &mut encoder, candle, time.fract()),
         };
         gpu.queue.submit([encoder.finish()]);
@@ -260,6 +380,68 @@ impl Candle {
 mod tests {
     use super::*;
     use impulse_fields::compute::download;
+
+    #[test]
+    #[ignore = "requires Vulkan ray queries"]
+    fn tealight_fuel_budget_and_reaction_sheet() -> Result<()> {
+        use impulse_fields::combustion::candle::Wick;
+        let gpu = pollster::block_on(Headless::open_rt())?;
+        let mut candle = Candle::tea_light(&gpu)?;
+        let mut inventory = |t: f32| -> Result<f32> {
+            drop(candle.sample(&gpu, t)?);
+            let Simulation::Wax(body, _) = &candle.gas else {
+                unreachable!()
+            };
+            let wick = download::<Wick>(&gpu.device, &gpu.queue, body.wick(), 1)[0];
+            Ok(wick.vaporized_mg)
+        };
+        let start = inventory(0.)?;
+        let rate = (inventory(2.)? - start) / 2.;
+        let grams_per_hour = rate * 3.6;
+        let watts = rate * super::super::tealight::HEAT_KJ_G;
+        println!("wax {grams_per_hour:.3} g/h, complete combustion equivalent {watts:.2} W");
+        assert!((grams_per_hour - super::super::tealight::CONSUMPTION_G_H).abs() < 0.06);
+        let patch = candle.patch.as_ref().unwrap();
+        let field = download::<[f32; 4]>(&gpu.device, &gpu.queue, patch.pair().1, 160 * 128 * 256);
+        for cell in &field {
+            for &value in cell {
+                assert!(value.is_finite() && value >= 0.);
+            }
+            assert!(cell[1] <= 1.00001);
+        }
+        let soot = download::<f32>(&gpu.device, &gpu.queue, patch.soot_pair().1, field.len());
+        let mut peak_ppm = 0.0_f32;
+        for &density in &soot {
+            assert!(density.is_finite() && (0.0..=6.001).contains(&density));
+            peak_ppm = peak_ppm.max(density);
+        }
+        println!("peak soot volume fraction {peak_ppm:.3} ppm");
+        assert!(peak_ppm > 1.);
+        let plane = 160 * 128;
+        let mut profile = Vec::new();
+        for slice in soot.chunks_exact(plane) {
+            profile.push(slice.iter().sum::<f32>());
+        }
+        // Soot develops downstream of the wet wick, then oxidizes.
+        assert!(profile[80] > 5. * profile[36]);
+        assert!(profile[80] > 5. * profile[160]);
+        // The stoichiometric surface must cross the sample line twice,
+        // leaving an oxygen-poor core roughly 30 fine cells above the vent.
+        let offset = (128 * 66 + 64) * 160 + (108 - 64);
+        let row = &field[offset..offset + 128];
+        let peak = |slice: &[[f32; 4]]| {
+            let mut largest = 0.0_f32;
+            for cell in slice {
+                largest = largest.max(cell[3]);
+            }
+            largest
+        };
+        let weaker = peak(&row[..64]).min(peak(&row[64..]));
+        println!("core {:?}, weaker reaction peak {weaker}", row[64]);
+        assert!(row[64][0] > 0.1 && row[64][1] > 0.9);
+        assert!(weaker > 1. && peak(&row[61..67]) < weaker * 0.4);
+        Ok(())
+    }
 
     // Compare raw, line-integrated smoke without any light sampling,
     // spatial reconstruction or frame history. Use one view along Y.
@@ -480,7 +662,14 @@ mod tests {
         let mut sample = |frame: f32| -> Result<Vec<[f32; 4]>> {
             let (volume, meshes) = candle.sample(&gpu, frame / 24.)?;
             assert!(meshes.is_empty());
-            assert_eq!(volume.size, [320, 64, 192]);
+            if frame < 67. {
+                assert_eq!(volume.size, [128, 80, 192]);
+            } else if frame >= 68. {
+                assert_eq!(volume.size, [320, 64, 192]);
+            }
+            let [nx, ny, _] = volume.size.map(|n| {
+                n as usize
+            });
             let n = volume.size.iter().product::<u32>() as usize;
             let mut field = download::<[f32; 4]>(
                 &gpu.device,
@@ -491,10 +680,14 @@ mod tests {
             let majorant = field[n][0];
             assert!(majorant.is_finite() && majorant > 0.);
             for (i, cell) in field[..n].iter().enumerate() {
-                let bx = i % 320 / 8;
-                let by = i / 320 % 64 / 8;
-                let bz = i / (320 * 64 * 8);
-                let bound = field[n + 1 + bx + 40 * (by + 8 * bz)][1];
+                let bx = i % nx / 8;
+                let by = i / nx % ny / 8;
+                let bz = i / (nx * ny * 8);
+                let brick = field[n + 1 + bx + nx / 8 * (by + ny / 8 * bz)];
+                let bound = brick[1];
+                for &value in &cell[..3] {
+                    assert!(value >= 0. && value <= brick[0]);
+                }
                 assert!(cell[3] >= 0. && cell[3] <= bound && bound <= majorant);
             }
             field.truncate(n);
@@ -506,7 +699,38 @@ mod tests {
             peak = peak.max(cell[0]);
         }
         assert!(peak > 1.);
+        let mut blue = 0.;
+        let mut amber = 0.;
+        let mut tau = 0.;
+        // Integrate through the center of the soot layer at mid-height.
+        // Convert volume extinction per scene unit into optical depth.
+        for i in 0..80 {
+            let cell = lit[128 * (80 * 64 + i) + 86];
+            tau += cell[3] * (0.64 * super::super::tealight::SCALE / 80.);
+        }
+        for &[red, _, violet, _] in &lit {
+            if red > violet {
+                amber += red - violet;
+            } else {
+                blue += violet - red;
+            }
+        }
+        println!("mid-flame optical depth {tau:.4}, transmission {:.4}", (-tau).exp());
+        assert!(tau > 0.005 && tau < 0.5);
+        assert!(blue > 1. && amber > blue);
+        assert!(lit != sample(0.0625)?);
         drop(lit);
+        let hot = sample(66.25)?;
+        // Suppress a detached blue flash as the last active cells quench.
+        let mut residual = 0.;
+        for [red, _, violet, _] in sample(67.)? {
+            residual += (violet - red).max(0.);
+        }
+        println!("residual blue fraction {:.5}", residual / blue);
+        assert!(residual < 0.05 * blue);
+        for cell in sample(68.)? {
+            assert_eq!(&cell[..3], &[0.; 3]);
+        }
         let ash = sample(92.125)?;
         let mut smoke = 0.0;
         for (i, cell) in ash.iter().enumerate() {
@@ -520,7 +744,7 @@ mod tests {
         assert!(smoke > 0.);
         // Same solver tick, different shutter position.
         assert!(ash != sample(92.1875)?);
-        drop(sample(66.25)?);
+        assert!(hot == sample(66.25)?, "combustion patch changed after seeking");
         let replay = sample(92.125)?;
         assert!(ash == replay, "tea light changed after seeking");
         Ok(())

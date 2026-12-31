@@ -70,7 +70,9 @@ impl ResidentVolume {
 /// the colour word carries a packed material coordinate and the last word
 /// stores per-vertex substrate coverage (0 to 65535). These triangles use
 /// the node ID. Keep triangle order stable within an epoch. The node must
-/// own a unique nonemissive mesh.
+/// own a unique nonemissive mesh or a VertexEmitter with the same
+/// triangle positions as the CPU prototype. Only colors may change on
+/// a resident emitter, since light sampling uses the prototype bounds.
 #[derive(Clone, PartialEq)]
 pub struct ResidentMesh {
     pub node: NodeId,

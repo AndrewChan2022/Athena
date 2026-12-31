@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 340" role="img" aria-labelledby="title desc">
+    <title id="title">Staggered velocity, pressure and a cut cell</title>
+    <desc id="desc">A vertical section of a fluid grid with pressure samples at centers, velocity at faces and a solid cutting a shared face. The same open fraction multiplies the outgoing and incoming flux.</desc>
+    <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path fill="#087c93" d="M0 0L10 5 0 10Z"/>
+        </marker>
+        <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
+            <rect width="80" height="80" fill="#fff" stroke="#8da4b4" stroke-width="1.8"/>
+            <circle cx="40" cy="40" r="4.8" fill="#273f50"/>
+        </pattern>
+    </defs>
+    <rect width="980" height="340" rx="16" fill="#f5f9fc"/>
+    <g font-family="Segoe UI,Arial,sans-serif" fill="#173748" font-size="17">
+        <g font-size="15" fill="#087c93" font-weight="bold" letter-spacing="2">
+            <text x="34" y="37">02   /   STAGGERED GRID</text>
+            <text x="518" y="37">03   /   SHARED APERTURE</text>
+        </g>
+        <g transform="translate(38 67)">
+            <rect width="240" height="240" fill="url(#grid)"/>
+            <rect x="80" y="80" width="80" height="80" fill="#8cd1e8" fill-opacity=".3" stroke="#087c93" stroke-width="2"/>
+            <g marker-end="url(#arr)" fill="none" stroke="#087c93" stroke-width="3">
+                <path d="M58 120H102"/><path d="M138 120H182"/>
+                <path d="M120 102V58"/><path d="M120 182V138"/>
+            </g>
+            <path d="M123 120L185 30H258M160 120L196 143H258" fill="none" stroke="#536e7f"/>
+            <text x="265" y="34">Pressure</text>
+            <text x="265" y="57" font-size="15">Cell center</text>
+            <text x="265" y="148">Velocity</text>
+            <text x="265" y="171" font-size="15">Face normal</text>
+        </g>
+        <g transform="translate(520 79)">
+            <rect width="384" height="160" fill="#fff" stroke="#8da4b4" stroke-width="2"/>
+            <path d="M0 144L192 64 384 142V160H0Z" fill="#c8d2d9"/>
+            <path d="M192 64V160" stroke="#738996" stroke-width="5"/>
+            <path d="M192 0V64" stroke="#ce662a" stroke-width="6"/>
+            <path d="M135 32H249" stroke="#087c93" stroke-width="3.5" marker-end="url(#arr)"/>
+            <text x="32" y="40">Cell i</text><text x="285" y="40">Cell j</text>
+            <text x="198" y="-8" fill="#98411a">40% open</text>
+            <text x="85" y="148">Solid</text>
+            <text x="0" y="194" font-size="16">One face, one flux. What leaves cell i enters cell j.</text>
+            <text x="0" y="222" font-size="16" fill="#536e7f">The solid part carries no normal flow.</text>
+        </g>
+    </g>
+</svg>

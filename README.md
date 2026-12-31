@@ -4,11 +4,11 @@
 
 [**Live examples ↗**](https://andrewchan2022.github.io/Athena/) · [Example source](showcase/README.md) · [First frame](docs/Getting-Started.md) · [Python & WebGPU](docs/Bindings.md) · [Build it yourself](docs/Rebuilding-Athena.md) · [Architecture](#architecture) · [License](#license)
 
-[![After the flame. A simulated tea light in a pressed aluminum cup on a smoked mirror. Play the Prism RT teaser.](showcase/tealight/lit.png)](https://andrewchan2022.github.io/Athena/tealight/film.html)
+[![After the flame · Two frames of a filmstrip. A tea light burns on a mirror, then smoke curls above the glowing wick.](showcase/tealight/filmstrip.svg)](https://andrewchan2022.github.io/Athena/tealight/film.html)
 
 **[▶ After the flame · 4 seconds](https://andrewchan2022.github.io/Athena/tealight/film.html)** &nbsp;·&nbsp; [Render the shot](showcase/tealight/README.md) &nbsp;·&nbsp; [Scene in Rust](apps/cinema/projects/morning/tealight.rs) &nbsp;·&nbsp; [Try the interactive study](https://andrewchan2022.github.io/Athena/tealight/index.html#flame)
 
-A gust cools the wick. The flame goes out and the last of the wax vapor curls into the air. Impulse simulates the burn, and Prism RT traces the light through the gas. The teaser above is a **native render**. See the [filmed references and credit](showcase/tealight/README.md#reproduce-the-filmed-frames) for the camera comparison.
+Four seconds separate the [flame](showcase/tealight/lit.png) and the [smoke](showcase/tealight/after.png). Impulse simulates the burn and the gust that puts it out. Prism RT traces the light through the plume and off the mirror. [Compare with the camera footage](showcase/tealight/README.md#after-the-flame).
 
 Athena is a procedural 3D framework for engineering visualization and animation. Use one engine on its own, or bring simulation, geometry, lighting and camera motion together in an Athena project. Cinema is the included production application. Scenes are authored in code.
 

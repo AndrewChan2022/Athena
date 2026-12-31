@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 402" role="img" aria-labelledby="title desc">
+    <title id="title">A puff of air passes a hot wick</title>
+    <desc id="desc">The blue jet travels left from an outlet, widens, and draws ambient air into its shear layer. Heated air rises from a candle below the jet.</desc>
+    <defs>
+        <linearGradient id="air">
+            <stop stop-color="#eaf6fc" stop-opacity="0"/>
+            <stop offset=".65" stop-color="#7bd7ed" stop-opacity=".37"/>
+            <stop offset="1" stop-color="#38bbda" stop-opacity=".65"/>
+        </linearGradient>
+        <marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0 0L10 5 0 10Z" fill="#087c93"/>
+        </marker>
+        <marker id="hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0 0L10 5 0 10Z" fill="#c25722"/>
+        </marker>
+    </defs>
+    <rect width="980" height="402" rx="16" fill="#f5f9fc"/>
+    <g fill="#173748" font-family="Segoe UI,Arial,sans-serif" font-size="18">
+        <text x="32" y="39" font-size="15" font-weight="bold" fill="#087c93" letter-spacing="2">01   /   THE BLOWING JET</text>
+        <text x="389" y="40">Ambient air enters the jet</text>
+        <text x="778" y="95">Outlet</text>
+        <text x="42" y="93">Mixing layer</text>
+        <text x="42" y="119" font-size="15">Eddies stretch the smoke</text>
+        <text x="637" y="291">Faster core</text>
+        <text x="637" y="315" font-size="15">Speed falls as the jet widens</text>
+        <text x="42" y="309" fill="#9c481c">Warm gas rises</text>
+        <text x="42" y="334" font-size="15">Buoyancy competes with the puff</text>
+    </g>
+    <path d="M840 148Q490 133 50 96V287Q500 199 840 194Z" fill="url(#air)"/>
+    <g fill="none" stroke="#087c93" stroke-width="2.8" marker-end="url(#end)" stroke-linecap="round">
+        <path d="M850 171H602"/><path d="M567 171L393 177"/><path d="M346 180L235 186"/>
+        <path d="M824 153Q690 153 595 145"/><path d="M824 189Q691 190 595 202"/>
+        <path d="M444 57Q445 103 387 128"/><path d="M590 57Q589 105 546 126"/>
+        <path d="M592 266Q567 227 522 219"/><path d="M474 271Q458 246 416 231"/>
+        <path d="M329 133C294 132 269 98 304 91C339 84 350 118 314 114"/>
+        <path d="M300 215C236 211 249 263 214 256C180 248 214 208 230 237"/>
+    </g>
+    <path d="M845 133H922V146H845ZM845 196H922V209H845Z" fill="#698395"/>
+    <path d="M322 307H452V354Q452 368 438 368H336Q322 368 322 354Z" fill="#849aa8"/>
+    <ellipse cx="387" cy="307" rx="65" ry="8" fill="#f7dcad" stroke="#698395" stroke-width="2"/>
+    <path d="M387 307V285" stroke="#483a33" stroke-width="5"/>
+    <g fill="none" stroke="#c25722" stroke-width="3" marker-end="url(#hot)">
+        <path d="M388 278Q388 241 348 226"/><path d="M366 287Q364 262 337 251"/>
+    </g>
+    <path d="M33 369H947M841 106L867 131M641 270L683 200" stroke="#8198a4" stroke-width="1.7"/>
+</svg>

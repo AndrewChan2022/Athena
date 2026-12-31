@@ -390,9 +390,41 @@ fn mapped_emitter_agrees_on_both_mis_paths() -> Result<()> {
         },
     )?;
     tracer.set_textures(&set)?;
+    verify_emitter(&mut tracer, &scene)
+}
+
+#[test]
+#[ignore = "requires Vulkan ray queries"]
+fn vertex_emitter_agrees_on_both_mis_paths() -> Result<()> {
+    let gpu = pollster::block_on(Headless::open_rt())?;
+    let mut scene = Scene::default();
+    let wall = panel(&mut scene, 0., false);
+    let mut surface = Surface::default();
+    surface.flat([
+        Vec3::new(0., -1., -1.5),
+        Vec3::new(1.5, -1., -1.5),
+        Vec3::new(1.5, -1., 1.5),
+        Vec3::new(0., -1., 1.5),
+    ]);
+    let mut corners = surface.finish().vertices().to_vec();
+    for corner in &mut corners {
+        corner.color = [255, 255, 0, 255];
+    }
+    let mesh = scene.add_mesh(athena_prism::Mesh::new(corners)?);
+    let emitter = scene.add("colored light", Some(mesh), None, DMat4::IDENTITY, Material::paint([255; 3]));
+    let mut lighting = Lighting::default();
+    lighting.materials.insert(wall, Bsdf::Lambert);
+    lighting.materials.insert(emitter, Bsdf::VertexEmitter {
+        radiance: [6., 1., 4.],
+    });
+    let mut tracer = PathTracer::new(&gpu.device, &gpu.queue, lighting)?;
+    verify_emitter(&mut tracer, &scene)
+}
+
+fn verify_emitter(tracer: &mut PathTracer, scene: &Scene) -> Result<()> {
     let mut values = Vec::new();
     for mis in [false, true] {
-        mean(&mut tracer, &scene, mis, 1)?;
+        mean(tracer, scene, mis, 1)?;
         let mut lit = Vec3::ZERO;
         for (i, rgb) in tracer.read_linear()?.into_iter().enumerate() {
             if i % 32 < 16 {

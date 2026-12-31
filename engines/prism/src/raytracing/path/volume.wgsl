@@ -186,12 +186,18 @@ fn scatter_direction(incoming: vec3f, g: f32, u: vec2f) -> vec3f {
     return basis(incoming) * vec3f(r * cos(TAU * u.y), r * sin(TAU * u.y), mu);
 }
 
+// One connection per source gives N trials against one phase sample.
+// Use the same effective mixture density on a subsequent panel or sky hit.
+const ALL_LIGHTS = 0x80000000u;
+
 fn direct_scatter(o: vec3f, incoming: vec3f, g: f32, sigma: vec3f, current: u32,
     rng: ptr<function, u32>, key: SampleKey) -> vec3f {
     // At thermal collisions on the first two path segments, stratify the discrete light
     // choice too. The original mixture PDF and complementary phase MIS
-    // weight still apply. Only uniform small mixtures are enumerated.
-    if use_halton(key) && !power_weighted_panels() && sources() <= 6u {
+    // weight still apply. For a power-weighted rig, multiply each
+    // conditional sample by the selection probability included in its PDF.
+    let limit = select(6u, 16u, thermal_grid());
+    if use_halton(key) && sources() <= limit && (thermal_grid() || !power_weighted_panels()) {
         var sum = vec3f(0.);
         for (var i = 0u; i < sources(); i++) {
             // Keep source coordinates independent of null-collision counts.
@@ -205,7 +211,13 @@ fn direct_scatter(o: vec3f, incoming: vec3f, g: f32, sigma: vec3f, current: u32,
             } else {
                 light = sample_panel(o, i, uv);
             }
-            sum += scatter_connection(o, incoming, g, sigma, current, light, rng, first);
+            var relative = 1.;
+            if power_weighted_panels() && i < frame.panels {
+                relative = panels[i].emission.w * f32(frame.panels);
+            }
+            if relative > 0. {
+                sum += relative * scatter_connection(o, incoming, g, sigma, current, light, rng, first);
+            }
         }
         return sum / f32(sources());
     }
@@ -223,7 +235,8 @@ fn scatter_connection(o: vec3f, incoming: vec3f, g: f32, sigma: vec3f, current: 
         return vec3f(0.0);
     }
     let pdf = phase_pdf(incoming, light.dir, g);
-    let weight = power_weight(light.pdf, pdf) * pdf / light.pdf;
+    let trials = select(1., f32(sources()), resolve && thermal_grid());
+    let weight = power_weight(trials * light.pdf, pdf) * pdf / light.pdf;
     let transmission = ratio_visibility(o, light.dir, limit, rng, select(1., 4., resolve));
     let atten = transmittance(sigma, light.distance) * transmission;
     return light.emission * atten * weight;
